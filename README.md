@@ -10,7 +10,7 @@ The project uses NLP-based skill extraction, Jaro-Winkler fuzzy matching, TF-IDF
 
 When applying for software engineering internships and entry-level positions, it can be difficult to know how well your resume matches a job description or what skills you should learn next. Career.AI was built to make this process clearer.
 
-A user can upload a resume (PDF, DOCX, or TXT) or paste raw text. The backend extracts technical skills, resolves name variations (such as "NodeJS" vs "Node.js"), and calculates compatibility scores against curated software job roles. It also generates a milestone-based learning roadmap that respects prerequisite dependencies (for example, learning JavaScript before React).
+A user can upload a resume (PDF, DOCX, or TXT) or paste raw text. The backend extracts technical skills, resolves name variations (such as "NodeJS" vs "Node.js"), and calculates compatibility scores against curated software job roles. It also generates a learning roadmap based on skill prerequisites, such as learning JavaScript before React.
 
 ---
 
