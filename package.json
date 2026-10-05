@@ -1,0 +1,25 @@
+{
+  "name": "ai-career-intelligence-system",
+  "version": "1.0.0",
+  "description": "Full-Stack AI-Powered Career Intelligence & Simulation System",
+  "scripts": {
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "seed": "cd backend && npm run seed",
+    "build": "cd backend && npm run build && cd ../frontend && npm run build",
+    "install:all": "cd backend && npm install && cd ../frontend && npm install"
+  },
+  "keywords": [
+    "ai",
+    "career-intelligence",
+    "resume-parser",
+    "knowledge-graph",
+    "what-if-simulator",
+    "explainable-ai",
+    "nextjs",
+    "express",
+    "sqlite"
+  ],
+  "author": "Piyush Kumar Jha",
+  "license": "MIT"
+}

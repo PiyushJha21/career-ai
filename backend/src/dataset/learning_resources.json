@@ -1,0 +1,22 @@
+[
+  { "skill": "JavaScript", "title": "Modern JavaScript: The Complete Guide", "type": "course", "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript", "difficulty": "Beginner", "estimatedHours": 25 },
+  { "skill": "JavaScript", "title": "Build 10 Vanilla JS Micro-Apps", "type": "project", "url": "https://javascript.info", "difficulty": "Beginner", "estimatedHours": 15 },
+  { "skill": "TypeScript", "title": "TypeScript Handbook & Practical Generics", "type": "documentation", "url": "https://www.typescriptlang.org/docs/", "difficulty": "Intermediate", "estimatedHours": 18 },
+  { "skill": "Node.js", "title": "Node.js Event Loop & Microservices Architecture", "type": "course", "url": "https://nodejs.org/en/docs", "difficulty": "Intermediate", "estimatedHours": 30 },
+  { "skill": "Express.js", "title": "Production RESTful API Architecture with Express", "type": "project", "url": "https://expressjs.com/", "difficulty": "Intermediate", "estimatedHours": 20 },
+  { "skill": "React", "title": "React 18 Hooks, State Management & Performance", "type": "course", "url": "https://react.dev", "difficulty": "Intermediate", "estimatedHours": 35 },
+  { "skill": "Next.js", "title": "Next.js App Router, SSR & Server Actions", "type": "course", "url": "https://nextjs.org/docs", "difficulty": "Intermediate", "estimatedHours": 25 },
+  { "skill": "Docker", "title": "Docker Containers & Multi-Stage Production Builds", "type": "course", "url": "https://docs.docker.com/get-started/", "difficulty": "Intermediate", "estimatedHours": 20 },
+  { "skill": "Kubernetes", "title": "Kubernetes Orchestration & Cluster Management", "type": "course", "url": "https://kubernetes.io/docs/home/", "difficulty": "Advanced", "estimatedHours": 40 },
+  { "skill": "AWS", "title": "AWS Cloud Practitioner & Serverless Architecture", "type": "course", "url": "https://aws.amazon.com/getting-started/", "difficulty": "Intermediate", "estimatedHours": 35 },
+  { "skill": "SQL", "title": "SQL Indexing, Optimization & Complex Aggregations", "type": "documentation", "url": "https://use-the-index-luke.com/", "difficulty": "Beginner", "estimatedHours": 15 },
+  { "skill": "PostgreSQL", "title": "PostgreSQL High Availability & JSONB Operations", "type": "course", "url": "https://www.postgresql.org/docs/", "difficulty": "Intermediate", "estimatedHours": 20 },
+  { "skill": "Redis", "title": "Redis Caching Strategies & Distributed Locks", "type": "documentation", "url": "https://redis.io/docs/", "difficulty": "Intermediate", "estimatedHours": 12 },
+  { "skill": "Python", "title": "Python for Data Science & Backend Development", "type": "course", "url": "https://docs.python.org/3/", "difficulty": "Beginner", "estimatedHours": 25 },
+  { "skill": "Machine Learning", "title": "Applied Machine Learning with Scikit-Learn", "type": "course", "url": "https://scikit-learn.org/stable/", "difficulty": "Intermediate", "estimatedHours": 45 },
+  { "skill": "Deep Learning", "title": "Deep Neural Networks & Transformer Architectures", "type": "course", "url": "https://pytorch.org/tutorials/", "difficulty": "Advanced", "estimatedHours": 50 },
+  { "skill": "Natural Language Processing", "title": "NLP with Transformers & Vector Embeddings", "type": "course", "url": "https://huggingface.co/learn", "difficulty": "Advanced", "estimatedHours": 40 },
+  { "skill": "CI/CD", "title": "GitHub Actions Automated Test & Deploy Pipelines", "type": "project", "url": "https://docs.github.com/actions", "difficulty": "Intermediate", "estimatedHours": 15 },
+  { "skill": "System Design", "title": "System Design Primer: Scalable Distributed Systems", "type": "documentation", "url": "https://github.com/donnemartin/system-design-primer", "difficulty": "Advanced", "estimatedHours": 35 },
+  { "skill": "Data Structures & Algorithms", "title": "Mastering Algorithms & LeetCode Patterns", "type": "interactive", "url": "https://leetcode.com", "difficulty": "Intermediate", "estimatedHours": 60 }
+]

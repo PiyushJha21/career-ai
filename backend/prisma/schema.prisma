@@ -1,0 +1,287 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String          @id @default(uuid())
+  name          String
+  email         String          @unique
+  passwordHash  String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  resumes       Resume[]
+  education     Education[]
+  experience    Experience[]
+  projects      Project[]
+  userSkills    UserSkill[]
+  githubProfile GithubProfile?
+  recommendations Recommendation[]
+  roadmaps      Roadmap[]
+  simulations   WhatIfSimulation[]
+}
+
+model Resume {
+  id            String    @id @default(uuid())
+  userId        String
+  fileName      String
+  fileSize      Int       @default(0)
+  mimeType      String    @default("text/plain")
+  extractedText String
+  parsedData    String?   // JSON structured representation
+  createdAt     DateTime  @default(now())
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Education {
+  id          String   @id @default(uuid())
+  userId      String
+  institution String
+  degree      String
+  field       String
+  startYear   Int?
+  endYear     Int?
+  grade       String?
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Experience {
+  id          String   @id @default(uuid())
+  userId      String
+  company     String
+  role        String
+  description String
+  startDate   String?
+  endDate     String?
+  isCurrent   Boolean  @default(false)
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Project {
+  id           String   @id @default(uuid())
+  userId       String
+  name         String
+  description  String
+  technologies String   // Comma-separated or JSON list
+  githubUrl    String?
+  liveUrl      String?
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Skill {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  category    String   // Programming Language, Framework, Database, Cloud/DevOps, AI/ML, Tool, Concept
+  aliases     String   // JSON array string e.g. '["js", "javascript"]'
+  difficulty  String   @default("Intermediate") // Beginner, Intermediate, Advanced
+  description String?
+
+  userSkills        UserSkill[]
+  jobSkills         JobSkill[]
+  careerSkills      CareerSkill[]
+  learningResources LearningResource[]
+  roadmapItems      RoadmapItem[]
+  whatIfSkills      WhatIfSkill[]
+  githubEvidences   GithubEvidence[]
+  sourceRelations   SkillRelationship[] @relation("SourceSkill")
+  targetRelations   SkillRelationship[] @relation("TargetSkill")
+}
+
+model UserSkill {
+  id             String   @id @default(uuid())
+  userId         String
+  skillId        String
+  proficiency    Int      @default(3) // 1 to 5
+  confidence     Float    @default(0.8) // 0.0 to 1.0
+  evidenceSource String   @default("manual") // resume, project, github, manual, assessment
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill          Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+}
+
+model Job {
+  id              String   @id @default(uuid())
+  title           String
+  company         String
+  location        String
+  description     String
+  experienceLevel String   // Entry, Mid, Senior
+  domain          String   @default("Software Engineering")
+  salaryRange     String?
+  isSeedDemo      Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  jobSkills       JobSkill[]
+  simulations     WhatIfSimulation[]
+}
+
+model JobSkill {
+  id               String   @id @default(uuid())
+  jobId            String
+  skillId          String
+  required         Boolean  @default(true)
+  importanceWeight Float    @default(1.0) // 0.1 to 1.0
+
+  job              Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skill            Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, skillId])
+}
+
+model SkillRelationship {
+  id               String   @id @default(uuid())
+  sourceSkillId    String
+  targetSkillId    String
+  relationshipType String   // prerequisite, related, framework_of, commonly_used_with, specialization
+  strength         Float    @default(0.8)
+
+  sourceSkill      Skill    @relation("SourceSkill", fields: [sourceSkillId], references: [id], onDelete: Cascade)
+  targetSkill      Skill    @relation("TargetSkill", fields: [targetSkillId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceSkillId, targetSkillId, relationshipType])
+}
+
+model Career {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  description   String
+  averageSalary String?
+  domain        String   @default("Tech")
+
+  careerSkills  CareerSkill[]
+  recommendations Recommendation[]
+  roadmaps      Roadmap[]
+  simulations   WhatIfSimulation[]
+}
+
+model CareerSkill {
+  id               String   @id @default(uuid())
+  careerId         String
+  skillId          String
+  required         Boolean  @default(true)
+  importanceWeight Float    @default(1.0)
+
+  career           Career   @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  skill            Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([careerId, skillId])
+}
+
+model Recommendation {
+  id          String   @id @default(uuid())
+  userId      String
+  careerId    String
+  score       Float
+  explanation String   // JSON string detailing factors, matched skills, gaps
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  career      Career   @relation(fields: [careerId], references: [id], onDelete: Cascade)
+}
+
+model Roadmap {
+  id             String        @id @default(uuid())
+  userId         String
+  targetCareerId String
+  overallProgress Int          @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetCareer   Career        @relation(fields: [targetCareerId], references: [id], onDelete: Cascade)
+  items          RoadmapItem[]
+}
+
+model RoadmapItem {
+  id             String   @id @default(uuid())
+  roadmapId      String
+  skillId        String
+  orderIndex     Int
+  level          Int      @default(1) // Level 1, Level 2, Level 3...
+  status         String   @default("pending") // pending, in_progress, completed
+  estimatedHours Int      @default(20)
+  reason         String
+  projectIdea    String?
+
+  roadmap        Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  skill          Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+}
+
+model LearningResource {
+  id             String   @id @default(uuid())
+  skillId        String
+  title          String
+  type           String   // course, documentation, video, project, interactive
+  url            String
+  difficulty     String   @default("Beginner")
+  estimatedHours Int      @default(10)
+
+  skill          Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+}
+
+model WhatIfSimulation {
+  id              String        @id @default(uuid())
+  userId          String
+  targetJobId     String?
+  targetCareerId  String?
+  beforeScore     Float
+  afterScore      Float
+  delta           Float
+  unlockedCareers String?       // JSON array of newly unlocked careers
+  createdAt       DateTime      @default(now())
+
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetJob       Job?          @relation(fields: [targetJobId], references: [id], onDelete: SetNull)
+  targetCareer    Career?       @relation(fields: [targetCareerId], references: [id], onDelete: SetNull)
+  skills          WhatIfSkill[]
+}
+
+model WhatIfSkill {
+  id           String           @id @default(uuid())
+  simulationId String
+  skillId      String
+
+  simulation   WhatIfSimulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  skill        Skill            @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([simulationId, skillId])
+}
+
+model GithubProfile {
+  id             String           @id @default(uuid())
+  userId         String           @unique
+  username       String
+  profileUrl     String
+  avatarUrl      String?
+  totalRepos     Int              @default(0)
+  totalStars     Int              @default(0)
+  topLanguages   String?          // JSON map e.g. {"JavaScript": 45, "TypeScript": 30}
+  analyzedAt     DateTime         @default(now())
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  evidences      GithubEvidence[]
+}
+
+model GithubEvidence {
+  id              String        @id @default(uuid())
+  githubProfileId String
+  skillId         String
+  evidence        String        // e.g. "Found in 6 repositories (Top language in 4 repos, 120 commits)"
+  confidence      Float         @default(0.75)
+
+  githubProfile   GithubProfile @relation(fields: [githubProfileId], references: [id], onDelete: Cascade)
+  skill           Skill         @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([githubProfileId, skillId])
+}

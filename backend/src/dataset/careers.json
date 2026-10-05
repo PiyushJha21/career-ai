@@ -1,0 +1,191 @@
+[
+  {
+    "name": "Backend Developer",
+    "description": "Designs, implements, and maintains server-side logic, databases, REST/GraphQL APIs, and microservices architecture.",
+    "averageSalary": "₹8,00,000 - ₹24,00,000 / year",
+    "domain": "Web & Cloud Engineering",
+    "requiredSkills": [
+      { "name": "Node.js", "weight": 0.95 },
+      { "name": "Express.js", "weight": 0.9 },
+      { "name": "SQL", "weight": 0.85 },
+      { "name": "REST API", "weight": 0.9 },
+      { "name": "JavaScript", "weight": 0.85 }
+    ],
+    "preferredSkills": [
+      { "name": "PostgreSQL", "weight": 0.8 },
+      { "name": "Docker", "weight": 0.75 },
+      { "name": "Redis", "weight": 0.7 },
+      { "name": "TypeScript", "weight": 0.75 },
+      { "name": "AWS", "weight": 0.65 },
+      { "name": "System Design", "weight": 0.8 }
+    ]
+  },
+  {
+    "name": "Frontend Developer",
+    "description": "Builds interactive, performant, and responsive web user interfaces using modern JavaScript frameworks and styling libraries.",
+    "averageSalary": "₹7,00,000 - ₹20,00,000 / year",
+    "domain": "Web Engineering",
+    "requiredSkills": [
+      { "name": "JavaScript", "weight": 0.95 },
+      { "name": "React", "weight": 0.95 },
+      { "name": "HTML & CSS", "weight": 0.9 },
+      { "name": "Tailwind CSS", "weight": 0.8 }
+    ],
+    "preferredSkills": [
+      { "name": "TypeScript", "weight": 0.85 },
+      { "name": "Next.js", "weight": 0.85 },
+      { "name": "REST API", "weight": 0.75 },
+      { "name": "Git", "weight": 0.7 },
+      { "name": "Testing & QA", "weight": 0.65 }
+    ]
+  },
+  {
+    "name": "Full Stack Developer",
+    "description": "Versatile engineer capable of building both modern client-side user interfaces and robust scalable backend services.",
+    "averageSalary": "₹9,00,000 - ₹28,00,000 / year",
+    "domain": "Software Engineering",
+    "requiredSkills": [
+      { "name": "JavaScript", "weight": 0.95 },
+      { "name": "TypeScript", "weight": 0.85 },
+      { "name": "React", "weight": 0.9 },
+      { "name": "Node.js", "weight": 0.9 },
+      { "name": "Express.js", "weight": 0.85 },
+      { "name": "SQL", "weight": 0.85 }
+    ],
+    "preferredSkills": [
+      { "name": "Next.js", "weight": 0.8 },
+      { "name": "Docker", "weight": 0.75 },
+      { "name": "PostgreSQL", "weight": 0.75 },
+      { "name": "REST API", "weight": 0.85 },
+      { "name": "AWS", "weight": 0.7 },
+      { "name": "Git", "weight": 0.8 }
+    ]
+  },
+  {
+    "name": "DevOps / Cloud Engineer",
+    "description": "Automates continuous delivery pipelines, manages containerized deployments, cloud infrastructure, and cluster reliability.",
+    "averageSalary": "₹10,00,000 - ₹30,00,000 / year",
+    "domain": "Infrastructure & Cloud",
+    "requiredSkills": [
+      { "name": "Docker", "weight": 0.95 },
+      { "name": "Kubernetes", "weight": 0.9 },
+      { "name": "AWS", "weight": 0.9 },
+      { "name": "Linux", "weight": 0.9 },
+      { "name": "CI/CD", "weight": 0.85 }
+    ],
+    "preferredSkills": [
+      { "name": "Python", "weight": 0.75 },
+      { "name": "Go", "weight": 0.7 },
+      { "name": "Git", "weight": 0.85 },
+      { "name": "Microservices", "weight": 0.75 }
+    ]
+  },
+  {
+    "name": "Data Scientist",
+    "description": "Extracts actionable insights and trains predictive machine learning models on structured and unstructured datasets.",
+    "averageSalary": "₹9,00,000 - ₹27,00,000 / year",
+    "domain": "Data & AI",
+    "requiredSkills": [
+      { "name": "Python", "weight": 0.95 },
+      { "name": "NumPy", "weight": 0.9 },
+      { "name": "Pandas", "weight": 0.9 },
+      { "name": "Machine Learning", "weight": 0.95 },
+      { "name": "SQL", "weight": 0.85 }
+    ],
+    "preferredSkills": [
+      { "name": "Deep Learning", "weight": 0.8 },
+      { "name": "Data Visualization", "weight": 0.85 },
+      { "name": "PyTorch", "weight": 0.75 },
+      { "name": "Data Structures & Algorithms", "weight": 0.7 }
+    ]
+  },
+  {
+    "name": "Machine Learning Engineer",
+    "description": "Develops production-grade machine learning pipelines, fine-tunes deep neural networks, and deploys model inference servers.",
+    "averageSalary": "₹11,00,000 - ₹32,00,000 / year",
+    "domain": "Data & AI",
+    "requiredSkills": [
+      { "name": "Python", "weight": 0.95 },
+      { "name": "Machine Learning", "weight": 0.95 },
+      { "name": "Deep Learning", "weight": 0.9 },
+      { "name": "PyTorch", "weight": 0.85 },
+      { "name": "NumPy", "weight": 0.85 }
+    ],
+    "preferredSkills": [
+      { "name": "TensorFlow", "weight": 0.8 },
+      { "name": "Natural Language Processing", "weight": 0.85 },
+      { "name": "Docker", "weight": 0.8 },
+      { "name": "FastAPI", "weight": 0.8 }
+    ]
+  },
+  {
+    "name": "Software Development Engineer (Core)",
+    "description": "Builds high-performance distributed systems, algorithms, and core software solutions with strong CS fundamentals.",
+    "averageSalary": "₹10,00,000 - ₹30,00,000 / year",
+    "domain": "Core Engineering",
+    "requiredSkills": [
+      { "name": "Data Structures & Algorithms", "weight": 0.95 },
+      { "name": "Java", "weight": 0.85 },
+      { "name": "C++", "weight": 0.85 },
+      { "name": "SQL", "weight": 0.8 }
+    ],
+    "preferredSkills": [
+      { "name": "System Design", "weight": 0.9 },
+      { "name": "Microservices", "weight": 0.8 },
+      { "name": "Linux", "weight": 0.75 },
+      { "name": "Git", "weight": 0.8 }
+    ]
+  },
+  {
+    "name": "Data Analyst",
+    "description": "Analyzes business metrics, builds automated dashboards, cleans datasets, and presents strategic recommendations.",
+    "averageSalary": "₹5,50,000 - ₹15,00,000 / year",
+    "domain": "Business Intelligence",
+    "requiredSkills": [
+      { "name": "SQL", "weight": 0.95 },
+      { "name": "Pandas", "weight": 0.85 },
+      { "name": "Python", "weight": 0.85 },
+      { "name": "Data Visualization", "weight": 0.95 }
+    ],
+    "preferredSkills": [
+      { "name": "MySQL", "weight": 0.8 },
+      { "name": "PostgreSQL", "weight": 0.8 },
+      { "name": "NumPy", "weight": 0.75 }
+    ]
+  },
+  {
+    "name": "Quality Assurance & SDET",
+    "description": "Architects automated testing frameworks, end-to-end test pipelines, API validation, and performance test suites.",
+    "averageSalary": "₹6,00,000 - ₹18,00,000 / year",
+    "domain": "Quality Engineering",
+    "requiredSkills": [
+      { "name": "Testing & QA", "weight": 0.95 },
+      { "name": "JavaScript", "weight": 0.85 },
+      { "name": "Python", "weight": 0.8 },
+      { "name": "REST API", "weight": 0.85 }
+    ],
+    "preferredSkills": [
+      { "name": "CI/CD", "weight": 0.8 },
+      { "name": "Git", "weight": 0.8 },
+      { "name": "Docker", "weight": 0.7 }
+    ]
+  },
+  {
+    "name": "AI / NLP Engineer",
+    "description": "Builds generative AI systems, NLP tokenizers, semantic vector search, LLM orchestration, and intelligent document processing.",
+    "averageSalary": "₹12,00,000 - ₹35,00,000 / year",
+    "domain": "Artificial Intelligence",
+    "requiredSkills": [
+      { "name": "Python", "weight": 0.95 },
+      { "name": "Natural Language Processing", "weight": 0.95 },
+      { "name": "Deep Learning", "weight": 0.9 },
+      { "name": "PyTorch", "weight": 0.85 }
+    ],
+    "preferredSkills": [
+      { "name": "Machine Learning", "weight": 0.85 },
+      { "name": "FastAPI", "weight": 0.8 },
+      { "name": "Docker", "weight": 0.75 },
+      { "name": "REST API", "weight": 0.75 }
+    ]
+  }
+]
