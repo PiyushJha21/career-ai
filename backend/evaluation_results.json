@@ -1,0 +1,594 @@
+{
+  "timestamp": "2026-10-26T13:08:27.401Z",
+  "dataset": {
+    "totalPairs": 20,
+    "numQueries": 4,
+    "relevantCount": 8,
+    "irrelevantCount": 12,
+    "categories": [
+      "exact_match",
+      "paraphrase",
+      "partial_match",
+      "hard_negative",
+      "irrelevant"
+    ],
+    "provenance": "Curated 20-pair synthetic benchmark representing 4 diverse software domains; labels established independently of model scores."
+  },
+  "system": {
+    "neuralModel": "sentence-transformers/all-MiniLM-L6-v2 (ONNX runtime on CPU)",
+    "embeddingDimensions": 384,
+    "baselineModel": "TF-IDF Lexical Vectorizer + Jaro-Winkler Partial Matching",
+    "hybridFormula": "Math.round(SkillMatchScore * 0.85 + NeuralCosineSimilarity * 100 * 0.15)",
+    "relevanceThreshold": 65
+  },
+  "performance": {
+    "modelInitTimeMs": 83.03,
+    "summary": {
+      "tfidf": {
+        "name": "TF-IDF Baseline (Lexical Fallback)",
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 1,
+        "ndcgAt5": 1,
+        "classification": {
+          "threshold": 65,
+          "tp": 6,
+          "fp": 0,
+          "tn": 12,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571,
+          "accuracy": 0.9
+        },
+        "meanLatencyMs": 0.2135
+      },
+      "neural": {
+        "name": "all-MiniLM-L6-v2 (Pure Neural Cosine)",
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 0.9895,
+        "ndcgAt5": 0.9986,
+        "classification": {
+          "threshold": 65,
+          "tp": 6,
+          "fp": 0,
+          "tn": 12,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571,
+          "accuracy": 0.9
+        },
+        "meanLatencyMs": 18.3045
+      },
+      "hybrid": {
+        "name": "Existing Hybrid Model (85% Skill + 15% Neural)",
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 1,
+        "ndcgAt5": 1,
+        "classification": {
+          "threshold": 65,
+          "tp": 8,
+          "fp": 0,
+          "tn": 12,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "accuracy": 1
+        },
+        "meanLatencyMs": 0.0305
+      }
+    }
+  },
+  "detailedPredictions": [
+    {
+      "id": "Q1-PAIR-1-EXACT",
+      "queryId": "QUERY-1-BACKEND",
+      "category": "exact_match",
+      "groundTruthBinary": 1,
+      "groundTruthGraded": 3,
+      "tfidf": {
+        "similarity": 0.254,
+        "score": 75,
+        "predictedPositive": true,
+        "latencyMs": 0.91
+      },
+      "neural": {
+        "similarity": 0.76,
+        "score": 76,
+        "predictedPositive": true,
+        "latencyMs": 37.33
+      },
+      "hybrid": {
+        "similarity": 0.76,
+        "score": 83,
+        "predictedPositive": true,
+        "latencyMs": 0.06
+      }
+    },
+    {
+      "id": "Q1-PAIR-2-PARAPHRASE",
+      "queryId": "QUERY-1-BACKEND",
+      "category": "paraphrase",
+      "groundTruthBinary": 1,
+      "groundTruthGraded": 3,
+      "tfidf": {
+        "similarity": 0.074,
+        "score": 70,
+        "predictedPositive": true,
+        "latencyMs": 0.35
+      },
+      "neural": {
+        "similarity": 0.682,
+        "score": 68,
+        "predictedPositive": true,
+        "latencyMs": 23.89
+      },
+      "hybrid": {
+        "similarity": 0.682,
+        "score": 85,
+        "predictedPositive": true,
+        "latencyMs": 0.03
+      }
+    },
+    {
+      "id": "Q1-PAIR-3-PARTIAL",
+      "queryId": "QUERY-1-BACKEND",
+      "category": "partial_match",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 1,
+      "tfidf": {
+        "similarity": 0.073,
+        "score": 22,
+        "predictedPositive": false,
+        "latencyMs": 0.36
+      },
+      "neural": {
+        "similarity": 0.488,
+        "score": 49,
+        "predictedPositive": false,
+        "latencyMs": 18.11
+      },
+      "hybrid": {
+        "similarity": 0.488,
+        "score": 32,
+        "predictedPositive": false,
+        "latencyMs": 0.06
+      }
+    },
+    {
+      "id": "Q1-PAIR-4-HARD-NEGATIVE",
+      "queryId": "QUERY-1-BACKEND",
+      "category": "hard_negative",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 0,
+      "tfidf": {
+        "similarity": 0.034,
+        "score": 17,
+        "predictedPositive": false,
+        "latencyMs": 0.19
+      },
+      "neural": {
+        "similarity": 0.367,
+        "score": 37,
+        "predictedPositive": false,
+        "latencyMs": 18.68
+      },
+      "hybrid": {
+        "similarity": 0.367,
+        "score": 26,
+        "predictedPositive": false,
+        "latencyMs": 0.04
+      }
+    },
+    {
+      "id": "Q1-PAIR-5-IRRELEVANT",
+      "queryId": "QUERY-1-BACKEND",
+      "category": "irrelevant",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 0,
+      "tfidf": {
+        "similarity": 0,
+        "score": 0,
+        "predictedPositive": false,
+        "latencyMs": 0.19
+      },
+      "neural": {
+        "similarity": 0.159,
+        "score": 16,
+        "predictedPositive": false,
+        "latencyMs": 17
+      },
+      "hybrid": {
+        "similarity": 0.159,
+        "score": 4,
+        "predictedPositive": false,
+        "latencyMs": 0.05
+      }
+    },
+    {
+      "id": "Q2-PAIR-1-EXACT",
+      "queryId": "QUERY-2-AI-ML",
+      "category": "exact_match",
+      "groundTruthBinary": 1,
+      "groundTruthGraded": 3,
+      "tfidf": {
+        "similarity": 0.254,
+        "score": 75,
+        "predictedPositive": true,
+        "latencyMs": 0.24
+      },
+      "neural": {
+        "similarity": 0.751,
+        "score": 75,
+        "predictedPositive": true,
+        "latencyMs": 30.08
+      },
+      "hybrid": {
+        "similarity": 0.751,
+        "score": 83,
+        "predictedPositive": true,
+        "latencyMs": 0.02
+      }
+    },
+    {
+      "id": "Q2-PAIR-2-PARAPHRASE",
+      "queryId": "QUERY-2-AI-ML",
+      "category": "paraphrase",
+      "groundTruthBinary": 1,
+      "groundTruthGraded": 3,
+      "tfidf": {
+        "similarity": 0.072,
+        "score": 70,
+        "predictedPositive": true,
+        "latencyMs": 0.15
+      },
+      "neural": {
+        "similarity": 0.6,
+        "score": 60,
+        "predictedPositive": false,
+        "latencyMs": 18.81
+      },
+      "hybrid": {
+        "similarity": 0.6,
+        "score": 83,
+        "predictedPositive": true,
+        "latencyMs": 0.02
+      }
+    },
+    {
+      "id": "Q2-PAIR-3-PARTIAL",
+      "queryId": "QUERY-2-AI-ML",
+      "category": "partial_match",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 1,
+      "tfidf": {
+        "similarity": 0.012,
+        "score": 32,
+        "predictedPositive": false,
+        "latencyMs": 0.14
+      },
+      "neural": {
+        "similarity": 0.437,
+        "score": 44,
+        "predictedPositive": false,
+        "latencyMs": 12.27
+      },
+      "hybrid": {
+        "similarity": 0.437,
+        "score": 42,
+        "predictedPositive": false,
+        "latencyMs": 0.03
+      }
+    },
+    {
+      "id": "Q2-PAIR-4-HARD-NEGATIVE",
+      "queryId": "QUERY-2-AI-ML",
+      "category": "hard_negative",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 0,
+      "tfidf": {
+        "similarity": 0.022,
+        "score": 25,
+        "predictedPositive": false,
+        "latencyMs": 0.14
+      },
+      "neural": {
+        "similarity": 0.272,
+        "score": 27,
+        "predictedPositive": false,
+        "latencyMs": 13.43
+      },
+      "hybrid": {
+        "similarity": 0.272,
+        "score": 31,
+        "predictedPositive": false,
+        "latencyMs": 0.02
+      }
+    },
+    {
+      "id": "Q2-PAIR-5-IRRELEVANT",
+      "queryId": "QUERY-2-AI-ML",
+      "category": "irrelevant",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 0,
+      "tfidf": {
+        "similarity": 0,
+        "score": 0,
+        "predictedPositive": false,
+        "latencyMs": 0.12
+      },
+      "neural": {
+        "similarity": 0.227,
+        "score": 23,
+        "predictedPositive": false,
+        "latencyMs": 9.57
+      },
+      "hybrid": {
+        "similarity": 0.227,
+        "score": 6,
+        "predictedPositive": false,
+        "latencyMs": 0.02
+      }
+    },
+    {
+      "id": "Q3-PAIR-1-EXACT",
+      "queryId": "QUERY-3-FRONTEND",
+      "category": "exact_match",
+      "groundTruthBinary": 1,
+      "groundTruthGraded": 3,
+      "tfidf": {
+        "similarity": 0.199,
+        "score": 74,
+        "predictedPositive": true,
+        "latencyMs": 0.22
+      },
+      "neural": {
+        "similarity": 0.714,
+        "score": 71,
+        "predictedPositive": true,
+        "latencyMs": 29.23
+      },
+      "hybrid": {
+        "similarity": 0.714,
+        "score": 81,
+        "predictedPositive": true,
+        "latencyMs": 0.02
+      }
+    },
+    {
+      "id": "Q3-PAIR-2-PARAPHRASE",
+      "queryId": "QUERY-3-FRONTEND",
+      "category": "paraphrase",
+      "groundTruthBinary": 1,
+      "groundTruthGraded": 3,
+      "tfidf": {
+        "similarity": 0.136,
+        "score": 44,
+        "predictedPositive": false,
+        "latencyMs": 0.17
+      },
+      "neural": {
+        "similarity": 0.742,
+        "score": 74,
+        "predictedPositive": true,
+        "latencyMs": 19.28
+      },
+      "hybrid": {
+        "similarity": 0.742,
+        "score": 65,
+        "predictedPositive": true,
+        "latencyMs": 0.03
+      }
+    },
+    {
+      "id": "Q3-PAIR-3-PARTIAL",
+      "queryId": "QUERY-3-FRONTEND",
+      "category": "partial_match",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 1,
+      "tfidf": {
+        "similarity": 0.04,
+        "score": 11,
+        "predictedPositive": false,
+        "latencyMs": 0.12
+      },
+      "neural": {
+        "similarity": 0.427,
+        "score": 43,
+        "predictedPositive": false,
+        "latencyMs": 15.23
+      },
+      "hybrid": {
+        "similarity": 0.427,
+        "score": 20,
+        "predictedPositive": false,
+        "latencyMs": 0.04
+      }
+    },
+    {
+      "id": "Q3-PAIR-4-HARD-NEGATIVE",
+      "queryId": "QUERY-3-FRONTEND",
+      "category": "hard_negative",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 0,
+      "tfidf": {
+        "similarity": 0.059,
+        "score": 1,
+        "predictedPositive": false,
+        "latencyMs": 0.15
+      },
+      "neural": {
+        "similarity": 0.397,
+        "score": 40,
+        "predictedPositive": false,
+        "latencyMs": 11.64
+      },
+      "hybrid": {
+        "similarity": 0.397,
+        "score": 10,
+        "predictedPositive": false,
+        "latencyMs": 0.03
+      }
+    },
+    {
+      "id": "Q3-PAIR-5-IRRELEVANT",
+      "queryId": "QUERY-3-FRONTEND",
+      "category": "irrelevant",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 0,
+      "tfidf": {
+        "similarity": 0.018,
+        "score": 0,
+        "predictedPositive": false,
+        "latencyMs": 0.16
+      },
+      "neural": {
+        "similarity": 0.333,
+        "score": 33,
+        "predictedPositive": false,
+        "latencyMs": 10.83
+      },
+      "hybrid": {
+        "similarity": 0.333,
+        "score": 8,
+        "predictedPositive": false,
+        "latencyMs": 0.02
+      }
+    },
+    {
+      "id": "Q4-PAIR-1-EXACT",
+      "queryId": "QUERY-4-DEVOPS",
+      "category": "exact_match",
+      "groundTruthBinary": 1,
+      "groundTruthGraded": 3,
+      "tfidf": {
+        "similarity": 0.311,
+        "score": 62,
+        "predictedPositive": false,
+        "latencyMs": 0.19
+      },
+      "neural": {
+        "similarity": 0.661,
+        "score": 66,
+        "predictedPositive": true,
+        "latencyMs": 28.55
+      },
+      "hybrid": {
+        "similarity": 0.661,
+        "score": 71,
+        "predictedPositive": true,
+        "latencyMs": 0.03
+      }
+    },
+    {
+      "id": "Q4-PAIR-2-PARAPHRASE",
+      "queryId": "QUERY-4-DEVOPS",
+      "category": "paraphrase",
+      "groundTruthBinary": 1,
+      "groundTruthGraded": 3,
+      "tfidf": {
+        "similarity": 0.077,
+        "score": 70,
+        "predictedPositive": true,
+        "latencyMs": 0.16
+      },
+      "neural": {
+        "similarity": 0.626,
+        "score": 63,
+        "predictedPositive": false,
+        "latencyMs": 19.79
+      },
+      "hybrid": {
+        "similarity": 0.626,
+        "score": 84,
+        "predictedPositive": true,
+        "latencyMs": 0.02
+      }
+    },
+    {
+      "id": "Q4-PAIR-3-PARTIAL",
+      "queryId": "QUERY-4-DEVOPS",
+      "category": "partial_match",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 1,
+      "tfidf": {
+        "similarity": 0.027,
+        "score": 23,
+        "predictedPositive": false,
+        "latencyMs": 0.11
+      },
+      "neural": {
+        "similarity": 0.32,
+        "score": 32,
+        "predictedPositive": false,
+        "latencyMs": 10.4
+      },
+      "hybrid": {
+        "similarity": 0.32,
+        "score": 31,
+        "predictedPositive": false,
+        "latencyMs": 0.04
+      }
+    },
+    {
+      "id": "Q4-PAIR-4-HARD-NEGATIVE",
+      "queryId": "QUERY-4-DEVOPS",
+      "category": "hard_negative",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 0,
+      "tfidf": {
+        "similarity": 0.046,
+        "score": 1,
+        "predictedPositive": false,
+        "latencyMs": 0.11
+      },
+      "neural": {
+        "similarity": 0.37,
+        "score": 37,
+        "predictedPositive": false,
+        "latencyMs": 13.33
+      },
+      "hybrid": {
+        "similarity": 0.37,
+        "score": 9,
+        "predictedPositive": false,
+        "latencyMs": 0.02
+      }
+    },
+    {
+      "id": "Q4-PAIR-5-IRRELEVANT",
+      "queryId": "QUERY-4-DEVOPS",
+      "category": "irrelevant",
+      "groundTruthBinary": 0,
+      "groundTruthGraded": 0,
+      "tfidf": {
+        "similarity": 0.019,
+        "score": 0,
+        "predictedPositive": false,
+        "latencyMs": 0.09
+      },
+      "neural": {
+        "similarity": 0.216,
+        "score": 22,
+        "predictedPositive": false,
+        "latencyMs": 8.64
+      },
+      "hybrid": {
+        "similarity": 0.216,
+        "score": 5,
+        "predictedPositive": false,
+        "latencyMs": 0.01
+      }
+    }
+  ]
+}

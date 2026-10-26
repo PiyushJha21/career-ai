@@ -19,6 +19,10 @@ export interface CompatibilityResult {
   overallScore: number; // 0 to 100
   skillMatchScore: number; // 0 to 100
   semanticTextSimilarity: number; // 0 to 1
+  semanticMethod?: 'all-MiniLM-L6-v2' | 'tf-idf-fallback' | 'none';
+  hybridWeightingApplied?: 'dynamic_semantic_rescue' | 'standard_75_25' | 'skill_only';
+  isSparseDescription?: boolean;
+  qualityWarning?: string;
   matchedSkills: SkillMatchDetail[];
   partialSkills: SkillMatchDetail[];
   missingSkills: SkillMatchDetail[];
@@ -115,10 +119,33 @@ export function matchSkillProfile(
     importanceWeight: number;
   }[],
   contextTextUser?: string,
-  contextTextTarget?: string
+  contextTextTarget?: string,
+  semanticSimilarityOverride?: number,
+  semanticMethod?: 'all-MiniLM-L6-v2' | 'tf-idf-fallback' | 'none'
 ): CompatibilityResult {
   const userMap = new Map<string, (typeof userSkills)[0]>();
-  userSkills.forEach((us) => userMap.set(us.name.toLowerCase().trim(), us));
+  userSkills.forEach((us) => {
+    const rawKey = us.name.toLowerCase().trim();
+    userMap.set(rawKey, us);
+    try {
+      const { normalizeSkillName } = require('./normalizer');
+      const canonical = normalizeSkillName(us.name);
+      if (canonical) {
+        userMap.set(canonical.name.toLowerCase().trim(), us);
+      }
+    } catch {}
+  });
+
+  // Deduplicate target skills by canonical/normalized key
+  const uniqueTargetSkills: typeof targetSkills = [];
+  const seenTargets = new Set<string>();
+  for (const target of targetSkills) {
+    const k = target.name.toLowerCase().trim();
+    if (!seenTargets.has(k)) {
+      seenTargets.add(k);
+      uniqueTargetSkills.push(target);
+    }
+  }
 
   const matchedSkills: SkillMatchDetail[] = [];
   const partialSkills: SkillMatchDetail[] = [];
@@ -129,7 +156,7 @@ export function matchSkillProfile(
 
   const categoryStrengths: Record<string, { earned: number; total: number; percentage: number }> = {};
 
-  for (const target of targetSkills) {
+  for (const target of uniqueTargetSkills) {
     const key = target.name.toLowerCase().trim();
     // Required skills get a 1.25x weighting multiplier
     const rawWeight = target.importanceWeight || 1.0;
@@ -205,19 +232,83 @@ export function matchSkillProfile(
     item.percentage = item.total > 0 ? Math.round((item.earned / item.total) * 100) : 0;
   });
 
-  // Calculate TF-IDF semantic cosine similarity if narrative texts are provided
+  // Calculate semantic text similarity (dense neural vector or TF-IDF fallback)
   let semanticTextSimilarity = 0;
-  if (contextTextUser && contextTextTarget) {
+  let resolvedMethod: 'all-MiniLM-L6-v2' | 'tf-idf-fallback' | 'none' = semanticMethod || 'none';
+
+  if (typeof semanticSimilarityOverride === 'number') {
+    semanticTextSimilarity = parseFloat(Math.min(1.0, Math.max(0.0, semanticSimilarityOverride)).toFixed(3));
+    if (!semanticMethod) resolvedMethod = 'all-MiniLM-L6-v2';
+  } else if (contextTextUser && contextTextTarget) {
     semanticTextSimilarity = computeTfIdfSimilarity(contextTextUser, contextTextTarget);
+    resolvedMethod = 'tf-idf-fallback';
   }
 
   // Composite Normalized Score
   const skillMatchScore = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 0;
   
+  // Job Description Quality Validation
+  // Identifies descriptions with sparse technical requirements (< 3 skills).
+  // Sparse postings are not automatically rejected, but return quality warnings
+  // and calibrate candidate scores against broader semantic context so a solitary
+  // keyword match in a divergent role does not trigger false positive qualification.
+  const isSparseDescription = uniqueTargetSkills.length < 3;
+  let qualityWarning: string | undefined = undefined;
+
+  if (uniqueTargetSkills.length === 0) {
+    qualityWarning = 'Job description contains insufficient specific technical requirements for structured matching.';
+  } else if (uniqueTargetSkills.length === 1) {
+    qualityWarning = 'Sparse job description with only 1 identified skill requirement. Candidate score calibrated against semantic context to avoid single-skill overestimation.';
+  } else if (uniqueTargetSkills.length === 2) {
+    qualityWarning = 'Sparse job description with only 2 identified skill requirements. Recommendations should be verified against full job posting.';
+  }
+
   let rawScore = skillMatchScore;
+  let hybridWeightingApplied: 'dynamic_semantic_rescue' | 'standard_75_25' | 'skill_only' = 'skill_only';
+
   if (semanticTextSimilarity > 0) {
-    // 85% structured skill weight + 15% semantic document text similarity
-    rawScore = Math.round(skillMatchScore * 0.85 + semanticTextSimilarity * 100 * 0.15);
+    // Calibrate sparse descriptions against semantic role context
+    // to keep seniority/domain relevance distinct from raw single-skill presence.
+    let effectiveSkillScore = skillMatchScore;
+
+    if (uniqueTargetSkills.length === 1) {
+      if (semanticTextSimilarity < 0.65) {
+        // High skill match on a 1-skill posting with divergent role context (< 0.65)
+        // indicates candidate has a solitary keyword but does not align with the actual role/seniority.
+        const semanticScale = Math.min(1.0, Math.max(0.30, semanticTextSimilarity / 0.65));
+        effectiveSkillScore = Math.round(skillMatchScore * semanticScale);
+      }
+    } else if (uniqueTargetSkills.length === 2) {
+      if (semanticTextSimilarity < 0.50) {
+        const semanticScale = Math.min(1.0, Math.max(0.50, semanticTextSimilarity / 0.50));
+        effectiveSkillScore = Math.round(skillMatchScore * semanticScale);
+      }
+    }
+
+    // Dynamic Semantic Rescue (DSR):
+    // Evaluates whether candidate demonstrates foundational competency (effectiveSkillScore >= 50%)
+    // accompanied by high conceptual/semantic alignment (semanticTextSimilarity >= 0.70).
+    // In such cases, semantic weight is elevated to 55% to rescue valid conceptual paraphrases
+    // from vocabulary mismatch penalties.
+    // In all other cases, balanced standard weights of 75% skill + 25% semantic text similarity are applied.
+    if (semanticTextSimilarity >= 0.70 && effectiveSkillScore >= 50) {
+      rawScore = Math.round(effectiveSkillScore * 0.45 + semanticTextSimilarity * 100 * 0.55);
+      hybridWeightingApplied = 'dynamic_semantic_rescue';
+    } else {
+      rawScore = Math.round(effectiveSkillScore * 0.75 + semanticTextSimilarity * 100 * 0.25);
+      hybridWeightingApplied = 'standard_75_25';
+    }
+
+    // Guardrail: A candidate cannot be labeled a strong role match (>= 65%)
+    // solely because they possess the 1 skill in a sparse job description when semantic alignment is weak (< 0.65).
+    if (uniqueTargetSkills.length === 1 && semanticTextSimilarity < 0.65) {
+      rawScore = Math.min(64, rawScore);
+    }
+  } else {
+    // If no semantic text is available and description is sparse (1 skill)
+    if (uniqueTargetSkills.length === 1) {
+      rawScore = Math.min(60, skillMatchScore);
+    }
   }
 
   const overallScore = Math.min(100, Math.max(0, rawScore));
@@ -226,6 +317,10 @@ export function matchSkillProfile(
     overallScore,
     skillMatchScore,
     semanticTextSimilarity,
+    semanticMethod: resolvedMethod,
+    hybridWeightingApplied,
+    isSparseDescription,
+    qualityWarning,
     matchedSkills,
     partialSkills,
     missingSkills,
@@ -233,4 +328,39 @@ export function matchSkillProfile(
     earnedWeight: parseFloat(earnedWeight.toFixed(2)),
     categoryStrengths,
   };
+}
+
+/**
+ * Asynchronously matches skill profile using dense all-MiniLM-L6-v2 embeddings when text is provided,
+ * falling back automatically to TF-IDF if the neural model is unavailable.
+ */
+export async function matchSkillProfileAsync(
+  userSkills: Parameters<typeof matchSkillProfile>[0],
+  targetSkills: Parameters<typeof matchSkillProfile>[1],
+  contextTextUser?: string,
+  contextTextTarget?: string
+): Promise<CompatibilityResult> {
+  let sim = 0;
+  let method: 'all-MiniLM-L6-v2' | 'tf-idf-fallback' | 'none' = 'none';
+
+  if (contextTextUser && contextTextTarget) {
+    try {
+      const { computeSemanticOrTfIdfSimilarity } = await import('./embeddingService');
+      const res = await computeSemanticOrTfIdfSimilarity(contextTextUser, contextTextTarget);
+      sim = res.similarity;
+      method = res.method;
+    } catch {
+      sim = computeTfIdfSimilarity(contextTextUser, contextTextTarget);
+      method = 'tf-idf-fallback';
+    }
+  }
+
+  return matchSkillProfile(
+    userSkills,
+    targetSkills,
+    contextTextUser,
+    contextTextTarget,
+    sim,
+    method
+  );
 }

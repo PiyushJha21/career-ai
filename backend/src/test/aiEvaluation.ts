@@ -317,7 +317,7 @@ async function runVerificationSuite() {
   // ----------------------------------------------------------------------
   // Section 5: GitHub Analyzer Error Handling (No Fake Fallbacks)
   // ----------------------------------------------------------------------
-  console.log('\n📊 [5/5] Running GitHub Analyzer Real-World Error Handling Tests...');
+  console.log('\n📊 [5/6] Running GitHub Analyzer Real-World Error Handling Tests...');
 
   await runAsyncTest('GitHub Analyzer: Invalid or non-existent username throws explicit error', async () => {
     const dummyUserId = 'test-user-err-check';
@@ -338,6 +338,80 @@ async function runVerificationSuite() {
     // Verify that NO fake profile or evidences were written to SQLite
     const profile = db.prepare('SELECT id FROM github_profiles WHERE user_id = ?').get(dummyUserId);
     assert.strictEqual(profile, undefined, 'Must not persist fake profile record on failed request');
+  });
+
+  // ----------------------------------------------------------------------
+  // Section 6: Local all-MiniLM-L6-v2 Neural Embeddings & Semantic Matching
+  // ----------------------------------------------------------------------
+  console.log('\n📊 [6/6] Running all-MiniLM-L6-v2 Neural Embedding & Semantic Proximity Tests...');
+
+  await runAsyncTest('Neural Embeddings: Generates 384-dimensional normalized vector', async () => {
+    const { generateDenseEmbedding } = await import('../ai/embeddingService');
+    const vec = await generateDenseEmbedding('Backend engineer building RESTful microservices in Node.js');
+    assert.ok(vec !== null, 'Embedding must not be null');
+    assert.strictEqual(vec!.length, 384, 'MiniLM embedding dimension must be exactly 384');
+
+    // Verify L2 normalization: sum of squares ≈ 1.0
+    const norm = Math.sqrt(vec!.reduce((sum, val) => sum + val * val, 0));
+    assert.ok(Math.abs(norm - 1.0) < 0.05, `L2 norm must be approximately 1.0, got ${norm}`);
+  });
+
+  await runAsyncTest('Neural Embeddings: Empty or whitespace input returns null safely without throwing', async () => {
+    const { generateDenseEmbedding } = await import('../ai/embeddingService');
+    const vec = await generateDenseEmbedding('   \n\t  ');
+    assert.strictEqual(vec, null);
+  });
+
+  await runAsyncTest('Semantic Proximity: Paraphrased concepts yield high cosine similarity where TF-IDF fails', async () => {
+    const { computeSemanticOrTfIdfSimilarity } = await import('../ai/embeddingService');
+    
+    // Exact paraphrase with zero shared vocabulary
+    const textA = 'Architected scalable server-side microservices with automated failover and caching';
+    const textB = 'Built distributed backend web services with high availability and fast memory retrieval';
+
+    const tfidfSim = computeTfIdfSimilarity(textA, textB);
+    const neuralRes = await computeSemanticOrTfIdfSimilarity(textA, textB);
+
+    console.log(`     Vocabulary overlap comparison:`);
+    console.log(`     - Lexical TF-IDF Similarity: ${tfidfSim.toFixed(3)}`);
+    console.log(`     - Neural all-MiniLM-L6-v2 Cosine Similarity: ${neuralRes.similarity.toFixed(3)} (Method: ${neuralRes.method})`);
+
+    assert.strictEqual(tfidfSim, 0.0, 'TF-IDF without common tokens must be 0.0');
+    assert.ok(neuralRes.similarity >= 0.50, `Neural similarity must detect semantic equivalence (>= 0.50), got ${neuralRes.similarity}`);
+    assert.strictEqual(neuralRes.method, 'all-MiniLM-L6-v2');
+  });
+
+  await runAsyncTest('Domain Separation: Disjoint domains (software vs agriculture) yield low cosine similarity', async () => {
+    const { computeSemanticOrTfIdfSimilarity } = await import('../ai/embeddingService');
+    const software = 'Full stack web application engineer developing React components and Node.js microservices';
+    const agriculture = 'Agricultural crop rotation techniques for organic corn farming and bovine livestock management';
+
+    const res = await computeSemanticOrTfIdfSimilarity(software, agriculture);
+    console.log(`     - Disjoint domain similarity: ${res.similarity.toFixed(3)}`);
+    assert.ok(res.similarity < 0.20, `Disjoint domains must have low similarity (< 0.20), got ${res.similarity}`);
+  });
+
+  await runAsyncTest('Hybrid Matching: matchSkillProfileAsync combines structured skills with neural embeddings', async () => {
+    const { matchSkillProfileAsync } = await import('../ai/vectorMatcher');
+    const userSkills = [
+      { name: 'Node.js', category: 'Backend', proficiency: 4, confidence: 0.9 },
+      { name: 'TypeScript', category: 'Programming Language', proficiency: 4, confidence: 0.85 },
+    ];
+    const targetSkills = [
+      { name: 'Node.js', category: 'Backend', required: true, importanceWeight: 0.95 },
+      { name: 'TypeScript', category: 'Programming Language', required: false, importanceWeight: 0.8 },
+      { name: 'Docker', category: 'DevOps', required: false, importanceWeight: 0.7 },
+    ];
+
+    const userText = 'Experienced server-side engineer building high throughput REST APIs with Node.js and TypeScript';
+    const jobText = 'Backend software developer architecting scalable web microservices in TypeScript and Node';
+
+    const result = await matchSkillProfileAsync(userSkills, targetSkills, userText, jobText);
+    console.log(`     - Hybrid Match Overall Score: ${result.overallScore}% (Semantic Sim: ${result.semanticTextSimilarity}, Method: ${result.semanticMethod})`);
+
+    assert.ok(result.overallScore > 0 && result.overallScore <= 100);
+    assert.strictEqual(result.semanticMethod, 'all-MiniLM-L6-v2');
+    assert.ok(result.semanticTextSimilarity > 0.5);
   });
 
   // Summary

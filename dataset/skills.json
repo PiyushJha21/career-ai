@@ -2,302 +2,818 @@
   {
     "name": "JavaScript",
     "category": "Programming Language",
-    "aliases": ["js", "javascript", "ecmascript", "es6", "vanilla js"],
+    "aliases": [
+      "js",
+      "javascript",
+      "ecmascript",
+      "es6",
+      "vanilla js"
+    ],
     "difficulty": "Beginner",
     "description": "High-level, interpreted programming language essential for web development."
   },
   {
     "name": "TypeScript",
     "category": "Programming Language",
-    "aliases": ["ts", "typescript"],
+    "aliases": [
+      "ts",
+      "typescript"
+    ],
     "difficulty": "Intermediate",
     "description": "Typed superset of JavaScript that compiles to plain JavaScript."
   },
   {
     "name": "Python",
     "category": "Programming Language",
-    "aliases": ["py", "python", "python3"],
+    "aliases": [
+      "py",
+      "python",
+      "python3"
+    ],
     "difficulty": "Beginner",
     "description": "Versatile programming language widely used in AI, ML, backend, and data analysis."
   },
   {
     "name": "Java",
     "category": "Programming Language",
-    "aliases": ["java", "core java", "java 8", "java 17"],
+    "aliases": [
+      "java",
+      "core java",
+      "java 8",
+      "java 17"
+    ],
     "difficulty": "Intermediate",
     "description": "Class-based, object-oriented programming language designed for portability."
   },
   {
     "name": "C++",
     "category": "Programming Language",
-    "aliases": ["cpp", "c++", "c plus plus"],
+    "aliases": [
+      "cpp",
+      "c++",
+      "c plus plus"
+    ],
     "difficulty": "Intermediate",
     "description": "High-performance systems programming language with low-level memory control."
   },
   {
     "name": "Go",
     "category": "Programming Language",
-    "aliases": ["golang", "go"],
+    "aliases": [
+      "golang",
+      "go"
+    ],
     "difficulty": "Intermediate",
     "description": "Statically typed, compiled programming language designed by Google for concurrency."
   },
   {
     "name": "SQL",
     "category": "Database",
-    "aliases": ["sql", "structured query language", "relational database"],
+    "aliases": [
+      "sql",
+      "structured query language",
+      "relational database"
+    ],
     "difficulty": "Beginner",
     "description": "Standard language for querying and managing relational database systems."
   },
   {
     "name": "PostgreSQL",
     "category": "Database",
-    "aliases": ["postgres", "postgresql", "psql"],
+    "aliases": [
+      "postgres",
+      "postgresql",
+      "psql"
+    ],
     "difficulty": "Intermediate",
     "description": "Powerful, open-source object-relational database management system."
   },
   {
     "name": "MySQL",
     "category": "Database",
-    "aliases": ["mysql", "mariadb"],
+    "aliases": [
+      "mysql",
+      "mariadb"
+    ],
     "difficulty": "Beginner",
     "description": "Popular open-source relational database management system."
   },
   {
     "name": "MongoDB",
     "category": "Database",
-    "aliases": ["mongo", "mongodb", "nosql"],
+    "aliases": [
+      "mongo",
+      "mongodb",
+      "nosql"
+    ],
     "difficulty": "Beginner",
     "description": "Document-based NoSQL database for flexible data storage."
   },
   {
     "name": "Redis",
     "category": "Database",
-    "aliases": ["redis", "in-memory cache", "key-value store"],
+    "aliases": [
+      "redis",
+      "in-memory cache",
+      "key-value store"
+    ],
     "difficulty": "Intermediate",
     "description": "In-memory data structure store used as a database, cache, and message broker."
   },
   {
     "name": "Node.js",
     "category": "Framework",
-    "aliases": ["node", "nodejs", "node.js"],
+    "aliases": [
+      "node",
+      "nodejs",
+      "node.js"
+    ],
     "difficulty": "Intermediate",
     "description": "JavaScript runtime built on Chrome's V8 engine for asynchronous server-side development."
   },
   {
     "name": "Express.js",
     "category": "Framework",
-    "aliases": ["express", "expressjs", "express.js"],
+    "aliases": [
+      "express",
+      "expressjs",
+      "express.js"
+    ],
     "difficulty": "Beginner",
     "description": "Fast, unopinionated, minimalist web framework for Node.js."
   },
   {
     "name": "React",
     "category": "Framework",
-    "aliases": ["react", "reactjs", "react.js", "react native"],
+    "aliases": [
+      "react",
+      "reactjs",
+      "react.js",
+      "react native"
+    ],
     "difficulty": "Intermediate",
     "description": "Declarative, component-based JavaScript library for building user interfaces."
   },
   {
     "name": "Next.js",
     "category": "Framework",
-    "aliases": ["next", "nextjs", "next.js"],
+    "aliases": [
+      "next",
+      "nextjs",
+      "next.js"
+    ],
     "difficulty": "Intermediate",
     "description": "Full-stack React framework with server-side rendering, routing, and optimizations."
   },
   {
     "name": "Vue.js",
     "category": "Framework",
-    "aliases": ["vue", "vuejs", "vue.js"],
+    "aliases": [
+      "vue",
+      "vuejs",
+      "vue.js"
+    ],
     "difficulty": "Beginner",
     "description": "Progressive JavaScript framework for building user interfaces."
   },
   {
     "name": "Django",
     "category": "Framework",
-    "aliases": ["django", "django rest framework", "drf"],
+    "aliases": [
+      "django",
+      "django rest framework",
+      "drf"
+    ],
     "difficulty": "Intermediate",
     "description": "High-level Python web framework encouraging rapid development and clean design."
   },
   {
     "name": "FastAPI",
     "category": "Framework",
-    "aliases": ["fastapi", "fast-api"],
+    "aliases": [
+      "fastapi",
+      "fast-api"
+    ],
     "difficulty": "Intermediate",
     "description": "Modern, fast web framework for building APIs with Python 3.8+ based on standard Python type hints."
   },
   {
     "name": "Spring Boot",
     "category": "Framework",
-    "aliases": ["spring", "springboot", "spring boot", "spring framework"],
+    "aliases": [
+      "spring",
+      "springboot",
+      "spring boot",
+      "spring framework"
+    ],
     "difficulty": "Advanced",
     "description": "Enterprise-grade Java framework for building microservices and web applications."
   },
   {
     "name": "Docker",
     "category": "Cloud/DevOps",
-    "aliases": ["docker", "containerization", "containers", "docker-compose"],
+    "aliases": [
+      "docker",
+      "containerization",
+      "containers",
+      "docker-compose"
+    ],
     "difficulty": "Intermediate",
     "description": "Platform for developing, shipping, and running applications in lightweight containers."
   },
   {
     "name": "Kubernetes",
     "category": "Cloud/DevOps",
-    "aliases": ["k8s", "kubernetes", "kube"],
+    "aliases": [
+      "k8s",
+      "kubernetes",
+      "kube"
+    ],
     "difficulty": "Advanced",
     "description": "Open-source system for automating deployment, scaling, and management of containerized apps."
   },
   {
     "name": "AWS",
     "category": "Cloud/DevOps",
-    "aliases": ["aws", "amazon web services", "ec2", "s3", "lambda"],
+    "aliases": [
+      "aws",
+      "amazon web services",
+      "ec2",
+      "s3",
+      "lambda"
+    ],
     "difficulty": "Intermediate",
     "description": "Comprehensive cloud computing platform offering compute, storage, and serverless services."
   },
   {
     "name": "CI/CD",
     "category": "Cloud/DevOps",
-    "aliases": ["ci/cd", "continuous integration", "github actions", "jenkins", "gitlab ci"],
+    "aliases": [
+      "ci/cd",
+      "continuous integration",
+      "github actions",
+      "jenkins",
+      "gitlab ci"
+    ],
     "difficulty": "Intermediate",
     "description": "Practices and tools for continuous integration and automated deployment pipelines."
   },
   {
     "name": "Linux",
     "category": "Tool",
-    "aliases": ["linux", "bash", "shell scripting", "ubuntu", "unix"],
+    "aliases": [
+      "linux",
+      "bash",
+      "shell scripting",
+      "ubuntu",
+      "unix"
+    ],
     "difficulty": "Beginner",
     "description": "Open-source Unix-like operating system kernel and command-line shell environments."
   },
   {
     "name": "Git",
     "category": "Tool",
-    "aliases": ["git", "github", "gitlab", "version control"],
+    "aliases": [
+      "git",
+      "github",
+      "gitlab",
+      "version control"
+    ],
     "difficulty": "Beginner",
     "description": "Distributed version control system for tracking changes in source code."
   },
   {
     "name": "REST API",
     "category": "Concept",
-    "aliases": ["rest", "rest api", "restful", "restful api", "rest apis"],
+    "aliases": [
+      "rest",
+      "rest api",
+      "restful",
+      "restful api",
+      "rest apis"
+    ],
     "difficulty": "Beginner",
     "description": "Architectural style for designing networked applications over HTTP."
   },
   {
     "name": "GraphQL",
     "category": "Concept",
-    "aliases": ["graphql", "gql", "apollo"],
+    "aliases": [
+      "graphql",
+      "gql",
+      "apollo"
+    ],
     "difficulty": "Intermediate",
     "description": "Query language for APIs and runtime for fulfilling those queries with existing data."
   },
   {
     "name": "Microservices",
     "category": "Concept",
-    "aliases": ["microservices", "microservice architecture", "distributed systems"],
+    "aliases": [
+      "microservices",
+      "microservice architecture",
+      "distributed systems"
+    ],
     "difficulty": "Advanced",
     "description": "Architectural pattern that structures an application as a collection of loosely coupled services."
   },
   {
     "name": "Authentication & Security",
     "category": "Concept",
-    "aliases": ["auth", "authentication", "authorization", "jwt", "oauth", "oauth2", "security"],
+    "aliases": [
+      "auth",
+      "authentication",
+      "authorization",
+      "jwt",
+      "oauth",
+      "oauth2",
+      "security"
+    ],
     "difficulty": "Intermediate",
     "description": "Mechanisms for verifying user identity, access control tokens, and safeguarding data."
   },
   {
     "name": "Data Structures & Algorithms",
     "category": "Concept",
-    "aliases": ["dsa", "data structures", "algorithms", "problem solving"],
+    "aliases": [
+      "dsa",
+      "data structures",
+      "algorithms",
+      "problem solving"
+    ],
     "difficulty": "Intermediate",
     "description": "Fundamental computer science principles for organizing data and efficient computation."
   },
   {
     "name": "System Design",
     "category": "Concept",
-    "aliases": ["system design", "distributed architecture", "high level design", "low level design", "scalability"],
+    "aliases": [
+      "system design",
+      "distributed architecture",
+      "high level design",
+      "low level design",
+      "scalability"
+    ],
     "difficulty": "Advanced",
     "description": "Process of defining the architecture, components, modules, interfaces, and data for a system to satisfy specified requirements."
   },
   {
     "name": "Machine Learning",
     "category": "AI/ML",
-    "aliases": ["ml", "machine learning", "scikit-learn", "sklearn"],
+    "aliases": [
+      "ml",
+      "machine learning",
+      "scikit-learn",
+      "sklearn"
+    ],
     "difficulty": "Intermediate",
     "description": "Field of AI focused on developing algorithms that learn patterns from data."
   },
   {
     "name": "Deep Learning",
     "category": "AI/ML",
-    "aliases": ["dl", "deep learning", "neural networks", "ann", "cnn", "rnn"],
+    "aliases": [
+      "dl",
+      "deep learning",
+      "neural networks",
+      "ann",
+      "cnn",
+      "rnn"
+    ],
     "difficulty": "Advanced",
     "description": "Subfield of ML based on artificial neural networks with multiple representation levels."
   },
   {
     "name": "Natural Language Processing",
     "category": "AI/ML",
-    "aliases": ["nlp", "natural language processing", "text mining", "llm", "transformers"],
+    "aliases": [
+      "nlp",
+      "natural language processing",
+      "text mining",
+      "llm",
+      "transformers"
+    ],
     "difficulty": "Advanced",
     "description": "AI subdiscipline concerned with the interactions between computers and human natural language."
   },
   {
     "name": "PyTorch",
     "category": "AI/ML",
-    "aliases": ["pytorch", "torch"],
+    "aliases": [
+      "pytorch",
+      "torch"
+    ],
     "difficulty": "Advanced",
     "description": "Open source machine learning framework based on the Torch library."
   },
   {
     "name": "TensorFlow",
     "category": "AI/ML",
-    "aliases": ["tensorflow", "tf", "keras"],
+    "aliases": [
+      "tensorflow",
+      "tf",
+      "keras"
+    ],
     "difficulty": "Advanced",
     "description": "End-to-end open source platform for machine learning developed by Google."
   },
   {
     "name": "Pandas",
     "category": "AI/ML",
-    "aliases": ["pandas", "dataframe"],
+    "aliases": [
+      "pandas",
+      "dataframe"
+    ],
     "difficulty": "Beginner",
     "description": "Fast, powerful, flexible data analysis and manipulation tool built on top of Python."
   },
   {
     "name": "NumPy",
     "category": "AI/ML",
-    "aliases": ["numpy", "numerical python"],
+    "aliases": [
+      "numpy",
+      "numerical python"
+    ],
     "difficulty": "Beginner",
     "description": "Fundamental package for scientific computing with Python."
   },
   {
     "name": "Data Visualization",
     "category": "AI/ML",
-    "aliases": ["data visualization", "tableau", "power bi", "matplotlib", "seaborn", "recharts"],
+    "aliases": [
+      "data visualization",
+      "tableau",
+      "power bi",
+      "matplotlib",
+      "seaborn",
+      "recharts"
+    ],
     "difficulty": "Beginner",
     "description": "Graphic representation of information and data using visual elements."
   },
   {
     "name": "Tailwind CSS",
     "category": "Framework",
-    "aliases": ["tailwind", "tailwindcss", "tailwind css"],
+    "aliases": [
+      "tailwind",
+      "tailwindcss",
+      "tailwind css"
+    ],
     "difficulty": "Beginner",
     "description": "Utility-first CSS framework packed with classes that can be composed to build any design."
   },
   {
     "name": "HTML & CSS",
     "category": "Concept",
-    "aliases": ["html", "html5", "css", "css3", "web fundamentals"],
+    "aliases": [
+      "html",
+      "html5",
+      "css",
+      "css3",
+      "web fundamentals"
+    ],
     "difficulty": "Beginner",
     "description": "Standard markup and style sheet languages for creating web pages and user interfaces."
   },
   {
     "name": "Testing & QA",
     "category": "Concept",
-    "aliases": ["testing", "unit testing", "jest", "cypress", "selenium", "integration testing"],
+    "aliases": [
+      "testing",
+      "unit testing",
+      "jest",
+      "cypress",
+      "selenium",
+      "integration testing"
+    ],
     "difficulty": "Intermediate",
     "description": "Methodologies and automated frameworks for verifying software quality and correctness."
   },
   {
     "name": "Kafka",
     "category": "Cloud/DevOps",
-    "aliases": ["kafka", "apache kafka", "event streaming", "message queues", "rabbitmq"],
+    "aliases": [
+      "kafka",
+      "apache kafka",
+      "event streaming",
+      "message queues",
+      "rabbitmq"
+    ],
     "difficulty": "Advanced",
     "description": "Distributed event streaming platform used for high-performance data pipelines."
+  },
+  {
+    "name": "Agile",
+    "category": "Methodology",
+    "aliases": [
+      "agile",
+      "agile methodology",
+      "agile development",
+      "agile framework",
+      "agile principles",
+      "kanban",
+      "scrumban"
+    ],
+    "difficulty": "Beginner",
+    "description": "Iterative approach to project management and software development."
+  },
+  {
+    "name": "Scrum",
+    "category": "Methodology",
+    "aliases": [
+      "scrum",
+      "scrum framework",
+      "scrum master",
+      "certified scrum master",
+      "csm",
+      "daily standups"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Agile framework using fixed-length iterations called sprints."
+  },
+  {
+    "name": "Jira",
+    "category": "Tool",
+    "aliases": [
+      "jira",
+      "atlassian jira",
+      "jira software"
+    ],
+    "difficulty": "Beginner",
+    "description": "Issue tracking and project management tool widely used in Agile development."
+  },
+  {
+    "name": "Sprint Planning",
+    "category": "Methodology",
+    "aliases": [
+      "sprint planning",
+      "backlog grooming",
+      "sprint retrospective",
+      "sprint cadence"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Collaborative event where Scrum teams determine product backlog deliverables for a sprint."
+  },
+  {
+    "name": "ITIL",
+    "category": "Methodology",
+    "aliases": [
+      "itil",
+      "itil v4",
+      "itil framework",
+      "it service management",
+      "itsm"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Framework for IT service management focusing on alignment with business needs."
+  },
+  {
+    "name": "Agile Coaching",
+    "category": "Methodology",
+    "aliases": [
+      "agile coaching",
+      "agile coach",
+      "kanban",
+      "kanban board"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Guiding teams and organizations in adopting and sustaining Agile practices."
+  },
+  {
+    "name": "Product Management",
+    "category": "Management",
+    "aliases": [
+      "product management",
+      "product strategy",
+      "product lifecycle",
+      "product roadmapping",
+      "product roadmap",
+      "prod mgmt"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Discipline of guiding product lifecycle, strategic vision, and feature execution."
+  },
+  {
+    "name": "User Research",
+    "category": "Management",
+    "aliases": [
+      "user research",
+      "customer discovery",
+      "user interviews",
+      "usability testing"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Systematic investigation of user requirements, behaviors, and pain points."
+  },
+  {
+    "name": "Stakeholder Management",
+    "category": "Management",
+    "aliases": [
+      "stakeholder management",
+      "stakeholder communication",
+      "cross-functional alignment"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Effective engagement and alignment of organizational leadership and project stakeholders."
+  },
+  {
+    "name": "A/B Testing",
+    "category": "Analytics",
+    "aliases": [
+      "a/b testing",
+      "ab testing",
+      "split testing",
+      "experimentation platform"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Controlled statistical experimentation comparing two or more variants to optimize user metrics."
+  },
+  {
+    "name": "Business Analysis",
+    "category": "Management",
+    "aliases": [
+      "business analysis",
+      "bizops",
+      "business operations",
+      "process automation"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Analyzing operational structures, workflows, and data to drive business value."
+  },
+  {
+    "name": "SIEM",
+    "category": "Security",
+    "aliases": [
+      "siem",
+      "security information and event management",
+      "splunk",
+      "sentinel",
+      "qradar",
+      "log analysis"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Security information and event management providing real-time analysis of security alerts."
+  },
+  {
+    "name": "Penetration Testing",
+    "category": "Security",
+    "aliases": [
+      "penetration testing",
+      "pen testing",
+      "pentesting",
+      "pentest",
+      "ethical hacking",
+      "red teaming"
+    ],
+    "difficulty": "Advanced",
+    "description": "Authorized simulated cyberattack on computer systems to evaluate security posture."
+  },
+  {
+    "name": "Network Security",
+    "category": "Security",
+    "aliases": [
+      "network security",
+      "firewall",
+      "firewalls",
+      "intrusion detection",
+      "ids/ips",
+      "wireshark"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Policies, processes, and practices to monitor and prevent unauthorized network access."
+  },
+  {
+    "name": "Threat Detection",
+    "category": "Security",
+    "aliases": [
+      "threat detection",
+      "incident response",
+      "incident triage",
+      "threat hunting",
+      "soc",
+      "security operations center"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Proactive identification and remediation of malicious activities and security breaches."
+  },
+  {
+    "name": "AppSec",
+    "category": "Security",
+    "aliases": [
+      "appsec",
+      "application security",
+      "sast",
+      "dast",
+      "owasp",
+      "owasp top 10",
+      "code auditing"
+    ],
+    "difficulty": "Advanced",
+    "description": "Security measures engineered within applications to prevent data or code theft and vulnerabilities."
+  },
+  {
+    "name": "Vulnerability Assessment",
+    "category": "Security",
+    "aliases": [
+      "vulnerability assessment",
+      "vulnerability scanning",
+      "cve",
+      "nessus",
+      "qualys",
+      "burp suite"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Systematic evaluation of security weaknesses in systems and network endpoints."
+  },
+  {
+    "name": "Cloud Security",
+    "category": "Security",
+    "aliases": [
+      "cloud security",
+      "cloud security architecture",
+      "cloud defense",
+      "aws security",
+      "azure security",
+      "gcp security"
+    ],
+    "difficulty": "Advanced",
+    "description": "Broad set of policies, technologies, and controls deployed to protect cloud-based systems and data."
+  },
+  {
+    "name": "IAM",
+    "category": "Security",
+    "aliases": [
+      "iam",
+      "identity and access management",
+      "least privilege",
+      "role-based access control",
+      "rbac",
+      "zero trust"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Framework of business processes, policies, and technologies that manage digital identities and user access."
+  },
+  {
+    "name": "Cryptography",
+    "category": "Security",
+    "aliases": [
+      "cryptography",
+      "encryption",
+      "tls",
+      "ssl",
+      "pki",
+      "public key infrastructure",
+      "encryption at rest"
+    ],
+    "difficulty": "Advanced",
+    "description": "Techniques for secure communication and data protection through mathematical algorithms."
+  },
+  {
+    "name": "React Native",
+    "category": "Framework",
+    "aliases": [
+      "react native",
+      "react-native",
+      "rn"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Open-source UI software framework for creating native mobile apps using React."
+  },
+  {
+    "name": "Swift",
+    "category": "Programming Language",
+    "aliases": [
+      "swift",
+      "swiftui",
+      "ios development"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Powerful, intuitive programming language developed by Apple for iOS and macOS apps."
+  },
+  {
+    "name": "Kotlin",
+    "category": "Programming Language",
+    "aliases": [
+      "kotlin",
+      "android development",
+      "jetpack compose"
+    ],
+    "difficulty": "Intermediate",
+    "description": "Modern concise statically-typed cross-platform programming language for Android."
+  },
+  {
+    "name": "Embedded Systems",
+    "category": "Concept",
+    "aliases": [
+      "embedded systems",
+      "firmware",
+      "microcontroller",
+      "microcontrollers",
+      "rtos",
+      "bare metal"
+    ],
+    "difficulty": "Advanced",
+    "description": "Microprocessor-based computer hardware systems designed to perform dedicated functions within larger systems."
   }
 ]

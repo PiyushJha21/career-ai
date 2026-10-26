@@ -10,6 +10,11 @@ export interface NormalizedSkill {
 let aliasMap: Map<string, NormalizedSkill> | null = null;
 let canonicalList: NormalizedSkill[] | null = null;
 
+export function clearOntologyCache(): void {
+  aliasMap = null;
+  canonicalList = null;
+}
+
 export function loadOntology(): { aliasMap: Map<string, NormalizedSkill>; canonicalList: NormalizedSkill[] } {
   if (aliasMap && canonicalList) {
     return { aliasMap, canonicalList };

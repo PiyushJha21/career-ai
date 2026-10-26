@@ -33,6 +33,8 @@ app.get('/api/health', (req: Request, res: Response) => {
     status: 'online',
     system: 'AI Career Intelligence Platform',
     version: '1.0.0',
+    aiModel: 'sentence-transformers/all-MiniLM-L6-v2 (local-onnx)',
+    embeddingDimensions: 384,
     timestamp: new Date().toISOString(),
   });
 });

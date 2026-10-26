@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { extractRawTextFromBuffer, parseResumeText } from '../ai/resumeParser';
+import { getOrComputeResumeEmbedding } from '../ai/embeddingService';
 import { db } from '../db/database';
 import crypto from 'crypto';
 
@@ -12,7 +13,11 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
     if (!req.file) {
       // Support raw text fallback in request body
       if (req.body.text && typeof req.body.text === 'string') {
-        const rawText = req.body.text;
+        const rawText = req.body.text.trim();
+        if (rawText.length === 0) {
+          return res.status(400).json({ error: 'Pasted resume text cannot be empty or whitespace.' });
+        }
+
         const parsed = parseResumeText(rawText);
 
         const resumeId = crypto.randomUUID();
@@ -28,6 +33,11 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
           rawText,
           JSON.stringify(parsed.structured)
         );
+
+        // Precompute and cache embedding in SQLite before returning to prevent race conditions
+        await getOrComputeResumeEmbedding(resumeId, rawText).catch((err) => {
+          console.warn('Resume embedding generation warning:', err?.message);
+        });
 
         // Auto-save extracted skills to UserSkills
         const insertUserSkill = db.prepare(`
@@ -70,6 +80,11 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
       JSON.stringify(parsed.structured)
     );
 
+    // Precompute and cache embedding in SQLite before returning to prevent race conditions
+    await getOrComputeResumeEmbedding(resumeId, rawText).catch((err) => {
+      console.warn('Resume embedding generation warning:', err?.message);
+    });
+
     // Auto-save extracted skills to user_skills
     const insertUserSkill = db.prepare(`
       INSERT INTO user_skills (id, user_id, skill_id, proficiency, confidence, evidence_source)
@@ -90,7 +105,13 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
       parsed,
     });
   } catch (error: any) {
-    return res.status(500).json({ error: error.message || 'Resume parsing failed' });
+    const msg = error.message || '';
+    const isClientError = msg.includes('Unsupported file format') ||
+                          msg.includes('empty') ||
+                          msg.includes('could not be parsed') ||
+                          msg.includes('no readable text') ||
+                          msg.includes('no readable characters');
+    return res.status(isClientError ? 400 : 500).json({ error: msg || 'Resume parsing failed' });
   }
 }
 

@@ -13,7 +13,7 @@ export interface ExtractedSkillResult {
 const tokenizer = new natural.WordTokenizer();
 
 // Ambiguous single/short terms that require strict technical context check
-const AMBIGUOUS_TERMS = new Set(['go', 'c', 'git', 'react', 'rest', 'r', 'rust', 'next']);
+const AMBIGUOUS_TERMS = new Set(['go', 'c', 'git', 'react', 'rest', 'r', 'rust', 'next', 'iam', 'soc']);
 
 /**
  * Validates if an ambiguous word mention is truly technical in context
@@ -115,6 +115,42 @@ function isTechnicalContext(contextSnippet: string, term: string, originalMatch:
       lowerSnippet.includes('nextjs') ||
       lowerSnippet.includes('next 14') ||
       lowerSnippet.includes('next 15')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  if (term === 'iam') {
+    if (
+      lowerSnippet.includes('aws iam') ||
+      lowerSnippet.includes('iam role') ||
+      lowerSnippet.includes('iam policy') ||
+      lowerSnippet.includes('iam policies') ||
+      lowerSnippet.includes('identity and access') ||
+      lowerSnippet.includes('rbac') ||
+      lowerSnippet.includes('access management') ||
+      lowerSnippet.includes('cloud security') ||
+      lowerSnippet.includes('azure ad') ||
+      lowerSnippet.includes('okta') ||
+      originalMatch === 'IAM'
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  if (term === 'soc') {
+    if (
+      lowerSnippet.includes('soc 2') ||
+      lowerSnippet.includes('soc analyst') ||
+      lowerSnippet.includes('soc team') ||
+      lowerSnippet.includes('security operations') ||
+      lowerSnippet.includes('incident response') ||
+      lowerSnippet.includes('siem') ||
+      lowerSnippet.includes('monitoring') ||
+      lowerSnippet.includes('cybersecurity') ||
+      originalMatch === 'SOC'
     ) {
       return true;
     }

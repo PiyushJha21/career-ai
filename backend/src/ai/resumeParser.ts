@@ -39,8 +39,17 @@ export async function extractRawTextFromBuffer(
     throw new Error('Uploaded resume file is empty.');
   }
 
+  const isPdf = mimeType.includes('pdf') || lowerName.endsWith('.pdf');
+  const isDocx = mimeType.includes('docx') || mimeType.includes('word') || lowerName.endsWith('.docx') || lowerName.endsWith('.doc');
+  const isText = mimeType.includes('text') || lowerName.endsWith('.txt') || lowerName.endsWith('.md');
+
+  if (!isPdf && !isDocx && !isText) {
+    const ext = lowerName.includes('.') ? lowerName.substring(lowerName.lastIndexOf('.')) : 'unknown';
+    throw new Error(`Unsupported file format (${ext}). Supported formats are PDF (.pdf), Word (.docx), and plain text (.txt, .md).`);
+  }
+
   try {
-    if (mimeType.includes('pdf') || lowerName.endsWith('.pdf')) {
+    if (isPdf) {
       const data = await pdfParse(buffer);
       if (!data.text || data.text.trim().length === 0) {
         throw new Error('PDF file could not be parsed or contains only scanned images.');
@@ -48,11 +57,7 @@ export async function extractRawTextFromBuffer(
       return data.text;
     }
 
-    if (
-      mimeType.includes('docx') ||
-      mimeType.includes('word') ||
-      lowerName.endsWith('.docx')
-    ) {
+    if (isDocx) {
       const result = await mammoth.extractRawText({ buffer });
       if (!result.value || result.value.trim().length === 0) {
         throw new Error('DOCX file could not be parsed or contains no readable text.');
@@ -61,7 +66,11 @@ export async function extractRawTextFromBuffer(
     }
 
     // Plain text / markdown
-    return buffer.toString('utf-8');
+    const text = buffer.toString('utf-8');
+    if (!text || text.trim().length === 0) {
+      throw new Error('Uploaded text file is empty or contains no readable characters.');
+    }
+    return text;
   } catch (err: any) {
     throw new Error(err.message || 'Failed to extract text from resume buffer.');
   }

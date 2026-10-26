@@ -41,12 +41,12 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
 
   // Get user skills
   const userSkills: any[] = db.prepare(`
-    SELECT s.name
+    SELECT s.id as skill_id, s.name
     FROM user_skills us
     JOIN skills s ON us.skill_id = s.id
     WHERE us.user_id = ?
   `).all(userId);
-  const userSkillNames = new Set(userSkills.map((u) => u.name));
+  const userSkillNames = new Set(userSkills.map((u) => u.name.toLowerCase().trim()));
 
   // Get career required & preferred skills
   const careerSkills: any[] = db.prepare(`
@@ -56,8 +56,16 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
     WHERE cs.career_id = ?
   `).all(targetCareerId);
 
-  // Identify missing skills
-  const missingSkills = careerSkills.filter((cs) => !userSkillNames.has(cs.name));
+  // Identify missing skills without duplicates
+  const seenSkillNames = new Set<string>();
+  const missingSkills = careerSkills.filter((cs) => {
+    const lower = cs.name.toLowerCase().trim();
+    if (userSkillNames.has(lower) || seenSkillNames.has(lower)) {
+      return false;
+    }
+    seenSkillNames.add(lower);
+    return true;
+  });
   const missingSkillNames = missingSkills.map((m) => m.name);
 
   // Topological sorting based on Knowledge Graph
@@ -67,14 +75,20 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
   let roadmap: any = db.prepare('SELECT id, overall_progress FROM roadmaps WHERE user_id = ? AND target_career_id = ?').get(userId, targetCareerId);
   let roadmapId = roadmap ? roadmap.id : crypto.randomUUID();
 
-  if (!roadmap) {
+  // Preserve existing item progress before cleaning up old records
+  const previousStatusMap = new Map<string, 'pending' | 'in_progress' | 'completed'>();
+  if (roadmap) {
+    const existingItems: any[] = db.prepare('SELECT skill_id, status FROM roadmap_items WHERE roadmap_id = ?').all(roadmapId);
+    for (const item of existingItems) {
+      previousStatusMap.set(item.skill_id, item.status);
+    }
+    // Clean old items to regenerate fresh adaptive roadmap with topological order
+    db.prepare('DELETE FROM roadmap_items WHERE roadmap_id = ?').run(roadmapId);
+  } else {
     db.prepare(`
       INSERT INTO roadmaps (id, user_id, target_career_id, overall_progress)
       VALUES (?, ?, ?, 0)
     `).run(roadmapId, userId, targetCareerId);
-  } else {
-    // Clean old items to regenerate fresh adaptive roadmap
-    db.prepare('DELETE FROM roadmap_items WHERE roadmap_id = ?').run(roadmapId);
   }
 
   const steps: RoadmapStep[] = [];
@@ -85,11 +99,13 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
 
   let currentLevel = 1;
   let itemsInCurrentLevel = 0;
+  const processedSkillIds = new Set<string>();
 
   for (let i = 0; i < sortedMissingSkillNames.length; i++) {
     const sName = sortedMissingSkillNames[i];
     const skillData = careerSkills.find((cs) => cs.name === sName);
-    if (!skillData) continue;
+    if (!skillData || processedSkillIds.has(skillData.id)) continue;
+    processedSkillIds.add(skillData.id);
 
     // Prerequisite lookups
     const prereqs = getSkillPrerequisites(sName);
@@ -109,6 +125,11 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
 
     const projectIdea = `Build a hands-on production module showcasing ${sName} with automated testing and documentation.`;
 
+    // Preserve previously completed or in_progress status across regenerations
+    const preservedStatus = previousStatusMap.get(skillData.id);
+    const itemStatus: 'pending' | 'in_progress' | 'completed' = 
+      (preservedStatus === 'completed' || preservedStatus === 'in_progress') ? preservedStatus : 'pending';
+
     const itemId = crypto.randomUUID();
     insertItem.run(
       itemId,
@@ -116,7 +137,7 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
       skillData.id,
       i + 1,
       currentLevel,
-      'pending',
+      itemStatus,
       estHours,
       reason,
       projectIdea
@@ -135,7 +156,7 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
       skillName: skillData.name,
       category: skillData.category,
       level: currentLevel,
-      status: 'pending',
+      status: itemStatus,
       estimatedHours: estHours,
       reason,
       projectIdea,
@@ -150,11 +171,18 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
     });
   }
 
+  // Calculate actual progress based on completed items
+  const completedCount = steps.filter((s) => s.status === 'completed').length;
+  const overallProgress = steps.length > 0 ? Math.round((completedCount / steps.length) * 100) : 100;
+
+  // Persist updated progress to SQLite
+  db.prepare('UPDATE roadmaps SET overall_progress = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(overallProgress, roadmapId);
+
   return {
     roadmapId,
     targetCareerId,
     targetCareerName: career.name,
-    overallProgress: 0,
+    overallProgress,
     steps,
   };
 }

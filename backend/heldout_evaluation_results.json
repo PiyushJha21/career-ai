@@ -1,0 +1,769 @@
+{
+  "timestamp": "2026-10-26T13:49:27.361Z",
+  "datasetSize": 100,
+  "queriesCount": 20,
+  "models": [
+    {
+      "modelId": "tfidf_baseline",
+      "modelName": "TF-IDF Baseline",
+      "description": "Lexical TF-IDF text similarity + structured skill profile (standard 75/25 weighting)",
+      "classification": {
+        "threshold": 65,
+        "tp": 28,
+        "fp": 2,
+        "tn": 58,
+        "fn": 12,
+        "precision": 0.9333,
+        "recall": 0.7,
+        "f1": 0.8,
+        "accuracy": 0.86
+      },
+      "ranking": {
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 0.985,
+        "ndcgAt5": 0.9922
+      },
+      "categoryBreakdown": {
+        "exact_match": {
+          "total": 20,
+          "correct": 14,
+          "accuracy": 0.7,
+          "avgScore": 67.3
+        },
+        "paraphrase": {
+          "total": 20,
+          "correct": 14,
+          "accuracy": 0.7,
+          "avgScore": 59.9
+        },
+        "partial_match": {
+          "total": 20,
+          "correct": 18,
+          "accuracy": 0.9,
+          "avgScore": 7.2
+        },
+        "hard_negative": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 0.3
+        },
+        "irrelevant": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 0
+        }
+      },
+      "falsePositives": [
+        {
+          "pairId": "HELD-Q02-PAIR-3-PARTIAL",
+          "candidateName": "Maya Lin",
+          "jobTitle": "WordPress Content Layout Designer",
+          "category": "partial_match",
+          "skillScore": 90,
+          "semanticSim": 0.012,
+          "overallScore": 68,
+          "errorOrigin": "Skill Extraction / Over-overlap"
+        },
+        {
+          "pairId": "HELD-Q11-PAIR-3-PARTIAL",
+          "candidateName": "Nadia Chen",
+          "jobTitle": "Junior Cloud Account Billing Administrator",
+          "category": "partial_match",
+          "skillScore": 91,
+          "semanticSim": 0.066,
+          "overallScore": 70,
+          "errorOrigin": "Skill Extraction / Over-overlap"
+        }
+      ],
+      "falseNegatives": [
+        {
+          "pairId": "HELD-Q01-PAIR-1-EXACT",
+          "candidateName": "Ethan Ross",
+          "jobTitle": "Senior Distributed Systems Engineer",
+          "category": "exact_match",
+          "skillScore": 69,
+          "semanticSim": 0.314,
+          "overallScore": 60,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q01-PAIR-2-PARAPHRASE",
+          "candidateName": "Ethan Ross",
+          "jobTitle": "Cloud Asynchronous Pipeline Architect",
+          "category": "paraphrase",
+          "skillScore": 34,
+          "semanticSim": 0.041,
+          "overallScore": 27,
+          "errorOrigin": "Low Semantic + Lexical Divergence"
+        },
+        {
+          "pairId": "HELD-Q02-PAIR-1-EXACT",
+          "candidateName": "Maya Lin",
+          "jobTitle": "Senior Frontend React Engineer",
+          "category": "exact_match",
+          "skillScore": 73,
+          "semanticSim": 0.159,
+          "overallScore": 59,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q03-PAIR-2-PARAPHRASE",
+          "candidateName": "Devon Vance",
+          "jobTitle": "Cloud Platform Automation Architect",
+          "category": "paraphrase",
+          "skillScore": 54,
+          "semanticSim": 0.049,
+          "overallScore": 42,
+          "errorOrigin": "Lexical Vocabulary Mismatch"
+        },
+        {
+          "pairId": "HELD-Q04-PAIR-2-PARAPHRASE",
+          "candidateName": "Lucas Gomez",
+          "jobTitle": "End-to-End Application Developer",
+          "category": "paraphrase",
+          "skillScore": 62,
+          "semanticSim": 0.121,
+          "overallScore": 50,
+          "errorOrigin": "Lexical Vocabulary Mismatch"
+        },
+        {
+          "pairId": "HELD-Q06-PAIR-1-EXACT",
+          "candidateName": "Elena Rostova",
+          "jobTitle": "Senior Natural Language Processing (NLP) Engineer",
+          "category": "exact_match",
+          "skillScore": 71,
+          "semanticSim": 0.217,
+          "overallScore": 59,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q09-PAIR-1-EXACT",
+          "candidateName": "Tanya Morales",
+          "jobTitle": "Senior SOC Analyst / Threat Detection Engineer",
+          "category": "exact_match",
+          "skillScore": 70,
+          "semanticSim": 0.25,
+          "overallScore": 59,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q11-PAIR-2-PARAPHRASE",
+          "candidateName": "Nadia Chen",
+          "jobTitle": "Cloud Infrastructure Defense & Isolation Lead",
+          "category": "paraphrase",
+          "skillScore": 59,
+          "semanticSim": 0.111,
+          "overallScore": 47,
+          "errorOrigin": "Lexical Vocabulary Mismatch"
+        },
+        {
+          "pairId": "HELD-Q12-PAIR-2-PARAPHRASE",
+          "candidateName": "Darius Cole",
+          "jobTitle": "Secure Code Lifecycle & Software Assurance Specialist",
+          "category": "paraphrase",
+          "skillScore": 48,
+          "semanticSim": 0.152,
+          "overallScore": 40,
+          "errorOrigin": "Low Semantic + Lexical Divergence"
+        },
+        {
+          "pairId": "HELD-Q14-PAIR-1-EXACT",
+          "candidateName": "Marcus Brody",
+          "jobTitle": "Senior Scrum Master / Agile Delivery Lead",
+          "category": "exact_match",
+          "skillScore": 0,
+          "semanticSim": 0.189,
+          "overallScore": 5,
+          "errorOrigin": "Skill Extractor / Domain Ontology Gap (0 skills matched)"
+        },
+        {
+          "pairId": "HELD-Q14-PAIR-2-PARAPHRASE",
+          "candidateName": "Marcus Brody",
+          "jobTitle": "Engineering Process & Delivery Facilitator",
+          "category": "paraphrase",
+          "skillScore": 0,
+          "semanticSim": 0.024,
+          "overallScore": 1,
+          "errorOrigin": "Skill Extractor / Domain Ontology Gap (0 skills matched)"
+        },
+        {
+          "pairId": "HELD-Q17-PAIR-1-EXACT",
+          "candidateName": "Alexander Novak",
+          "jobTitle": "Senior Embedded Firmware Engineer",
+          "category": "exact_match",
+          "skillScore": 68,
+          "semanticSim": 0.258,
+          "overallScore": 57,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        }
+      ],
+      "meanLatencyMs": 0.001
+    },
+    {
+      "modelId": "pure_neural",
+      "modelName": "Pure all-MiniLM-L6-v2",
+      "description": "Dense neural vector cosine similarity only (no structured skill weights)",
+      "classification": {
+        "threshold": 65,
+        "tp": 20,
+        "fp": 0,
+        "tn": 60,
+        "fn": 20,
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "accuracy": 0.8
+      },
+      "ranking": {
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 0.9874,
+        "ndcgAt5": 0.9983
+      },
+      "categoryBreakdown": {
+        "exact_match": {
+          "total": 20,
+          "correct": 13,
+          "accuracy": 0.65,
+          "avgScore": 68
+        },
+        "paraphrase": {
+          "total": 20,
+          "correct": 7,
+          "accuracy": 0.35,
+          "avgScore": 61.2
+        },
+        "partial_match": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 31.1
+        },
+        "hard_negative": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 25.6
+        },
+        "irrelevant": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 16.8
+        }
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        {
+          "pairId": "HELD-Q02-PAIR-1-EXACT",
+          "candidateName": "Maya Lin",
+          "jobTitle": "Senior Frontend React Engineer",
+          "category": "exact_match",
+          "skillScore": 73,
+          "semanticSim": 0.621,
+          "overallScore": 62,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q02-PAIR-2-PARAPHRASE",
+          "candidateName": "Maya Lin",
+          "jobTitle": "Client-Side User Interface Specialist",
+          "category": "paraphrase",
+          "skillScore": 91,
+          "semanticSim": 0.568,
+          "overallScore": 57,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q06-PAIR-2-PARAPHRASE",
+          "candidateName": "Elena Rostova",
+          "jobTitle": "Computational Linguistics & Semantic Text Technologist",
+          "category": "paraphrase",
+          "skillScore": 92,
+          "semanticSim": 0.582,
+          "overallScore": 58,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q07-PAIR-1-EXACT",
+          "candidateName": "Siddharth Nair",
+          "jobTitle": "Senior Business Intelligence / Data Analyst",
+          "category": "exact_match",
+          "skillScore": 91,
+          "semanticSim": 0.569,
+          "overallScore": 57,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q07-PAIR-2-PARAPHRASE",
+          "candidateName": "Siddharth Nair",
+          "jobTitle": "Quantitative Business Metrics Specialist",
+          "category": "paraphrase",
+          "skillScore": 92,
+          "semanticSim": 0.637,
+          "overallScore": 64,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q09-PAIR-2-PARAPHRASE",
+          "candidateName": "Tanya Morales",
+          "jobTitle": "Enterprise Cyber Threat Sentinel",
+          "category": "paraphrase",
+          "skillScore": 92,
+          "semanticSim": 0.634,
+          "overallScore": 63,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q10-PAIR-1-EXACT",
+          "candidateName": "Vikram Joshi",
+          "jobTitle": "Senior Penetration Tester / Ethical Hacker",
+          "category": "exact_match",
+          "skillScore": 92,
+          "semanticSim": 0.633,
+          "overallScore": 63,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q10-PAIR-2-PARAPHRASE",
+          "candidateName": "Vikram Joshi",
+          "jobTitle": "Adversarial Vulnerability & Exploit Evaluator",
+          "category": "paraphrase",
+          "skillScore": 92,
+          "semanticSim": 0.605,
+          "overallScore": 61,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q12-PAIR-1-EXACT",
+          "candidateName": "Darius Cole",
+          "jobTitle": "Senior Application Security (AppSec) Engineer",
+          "category": "exact_match",
+          "skillScore": 92,
+          "semanticSim": 0.541,
+          "overallScore": 54,
+          "errorOrigin": "Lexical Vocabulary Mismatch"
+        },
+        {
+          "pairId": "HELD-Q12-PAIR-2-PARAPHRASE",
+          "candidateName": "Darius Cole",
+          "jobTitle": "Secure Code Lifecycle & Software Assurance Specialist",
+          "category": "paraphrase",
+          "skillScore": 48,
+          "semanticSim": 0.566,
+          "overallScore": 57,
+          "errorOrigin": "Low Semantic + Lexical Divergence"
+        },
+        {
+          "pairId": "HELD-Q13-PAIR-2-PARAPHRASE",
+          "candidateName": "Ananya Sharma",
+          "jobTitle": "Software Solution Strategy & Feature Definition Lead",
+          "category": "paraphrase",
+          "skillScore": 91,
+          "semanticSim": 0.513,
+          "overallScore": 51,
+          "errorOrigin": "Lexical Vocabulary Mismatch"
+        },
+        {
+          "pairId": "HELD-Q14-PAIR-1-EXACT",
+          "candidateName": "Marcus Brody",
+          "jobTitle": "Senior Scrum Master / Agile Delivery Lead",
+          "category": "exact_match",
+          "skillScore": 0,
+          "semanticSim": 0.57,
+          "overallScore": 57,
+          "errorOrigin": "Skill Extractor / Domain Ontology Gap (0 skills matched)"
+        },
+        {
+          "pairId": "HELD-Q14-PAIR-2-PARAPHRASE",
+          "candidateName": "Marcus Brody",
+          "jobTitle": "Engineering Process & Delivery Facilitator",
+          "category": "paraphrase",
+          "skillScore": 0,
+          "semanticSim": 0.446,
+          "overallScore": 45,
+          "errorOrigin": "Skill Extractor / Domain Ontology Gap (0 skills matched)"
+        },
+        {
+          "pairId": "HELD-Q15-PAIR-2-PARAPHRASE",
+          "candidateName": "Pooja Reddy",
+          "jobTitle": "Analytics Platform & Information Assets Director",
+          "category": "paraphrase",
+          "skillScore": 91,
+          "semanticSim": 0.606,
+          "overallScore": 61,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q16-PAIR-1-EXACT",
+          "candidateName": "Christian Bauer",
+          "jobTitle": "Senior Business Operations & Systems Specialist",
+          "category": "exact_match",
+          "skillScore": 91,
+          "semanticSim": 0.61,
+          "overallScore": 61,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q16-PAIR-2-PARAPHRASE",
+          "candidateName": "Christian Bauer",
+          "jobTitle": "Corporate Workflow & Efficiency Engineer",
+          "category": "paraphrase",
+          "skillScore": 91,
+          "semanticSim": 0.618,
+          "overallScore": 62,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q18-PAIR-1-EXACT",
+          "candidateName": "Liam Sterling",
+          "jobTitle": "Senior Game Engine C++ Programmer",
+          "category": "exact_match",
+          "skillScore": 92,
+          "semanticSim": 0.591,
+          "overallScore": 59,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q18-PAIR-2-PARAPHRASE",
+          "candidateName": "Liam Sterling",
+          "jobTitle": "Interactive 3D Virtual Worlds Architect",
+          "category": "paraphrase",
+          "skillScore": 91,
+          "semanticSim": 0.501,
+          "overallScore": 50,
+          "errorOrigin": "Lexical Vocabulary Mismatch"
+        },
+        {
+          "pairId": "HELD-Q19-PAIR-2-PARAPHRASE",
+          "candidateName": "Fatima Al-Mansoor",
+          "jobTitle": "Relational Storage Reliability & Tuning Engineer",
+          "category": "paraphrase",
+          "skillScore": 91,
+          "semanticSim": 0.61,
+          "overallScore": 61,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q20-PAIR-2-PARAPHRASE",
+          "candidateName": "Chloe Dubois",
+          "jobTitle": "Handheld Device User Journey Engineer",
+          "category": "paraphrase",
+          "skillScore": 92,
+          "semanticSim": 0.589,
+          "overallScore": 59,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        }
+      ],
+      "meanLatencyMs": 0
+    },
+    {
+      "modelId": "hybrid_75_25",
+      "modelName": "Standard 75/25 Hybrid",
+      "description": "Fixed weighting: 75% structured skill score + 25% dense neural cosine similarity",
+      "classification": {
+        "threshold": 65,
+        "tp": 33,
+        "fp": 2,
+        "tn": 58,
+        "fn": 7,
+        "precision": 0.9429,
+        "recall": 0.825,
+        "f1": 0.88,
+        "accuracy": 0.91
+      },
+      "ranking": {
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 0.9829,
+        "ndcgAt5": 0.992
+      },
+      "categoryBreakdown": {
+        "exact_match": {
+          "total": 20,
+          "correct": 19,
+          "accuracy": 0.95,
+          "avgScore": 77
+        },
+        "paraphrase": {
+          "total": 20,
+          "correct": 14,
+          "accuracy": 0.7,
+          "avgScore": 72.8
+        },
+        "partial_match": {
+          "total": 20,
+          "correct": 18,
+          "accuracy": 0.9,
+          "avgScore": 14.6
+        },
+        "hard_negative": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 6.4
+        },
+        "irrelevant": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 4.2
+        }
+      },
+      "falsePositives": [
+        {
+          "pairId": "HELD-Q02-PAIR-3-PARTIAL",
+          "candidateName": "Maya Lin",
+          "jobTitle": "WordPress Content Layout Designer",
+          "category": "partial_match",
+          "skillScore": 90,
+          "semanticSim": 0.479,
+          "overallScore": 79,
+          "errorOrigin": "Skill Extraction / Over-overlap"
+        },
+        {
+          "pairId": "HELD-Q11-PAIR-3-PARTIAL",
+          "candidateName": "Nadia Chen",
+          "jobTitle": "Junior Cloud Account Billing Administrator",
+          "category": "partial_match",
+          "skillScore": 91,
+          "semanticSim": 0.495,
+          "overallScore": 81,
+          "errorOrigin": "Skill Extraction / Over-overlap"
+        }
+      ],
+      "falseNegatives": [
+        {
+          "pairId": "HELD-Q01-PAIR-2-PARAPHRASE",
+          "candidateName": "Ethan Ross",
+          "jobTitle": "Cloud Asynchronous Pipeline Architect",
+          "category": "paraphrase",
+          "skillScore": 34,
+          "semanticSim": 0.719,
+          "overallScore": 43,
+          "errorOrigin": "Lexical Vocabulary Mismatch"
+        },
+        {
+          "pairId": "HELD-Q03-PAIR-2-PARAPHRASE",
+          "candidateName": "Devon Vance",
+          "jobTitle": "Cloud Platform Automation Architect",
+          "category": "paraphrase",
+          "skillScore": 54,
+          "semanticSim": 0.654,
+          "overallScore": 57,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q04-PAIR-2-PARAPHRASE",
+          "candidateName": "Lucas Gomez",
+          "jobTitle": "End-to-End Application Developer",
+          "category": "paraphrase",
+          "skillScore": 62,
+          "semanticSim": 0.66,
+          "overallScore": 63,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q11-PAIR-2-PARAPHRASE",
+          "candidateName": "Nadia Chen",
+          "jobTitle": "Cloud Infrastructure Defense & Isolation Lead",
+          "category": "paraphrase",
+          "skillScore": 59,
+          "semanticSim": 0.678,
+          "overallScore": 61,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q12-PAIR-2-PARAPHRASE",
+          "candidateName": "Darius Cole",
+          "jobTitle": "Secure Code Lifecycle & Software Assurance Specialist",
+          "category": "paraphrase",
+          "skillScore": 48,
+          "semanticSim": 0.566,
+          "overallScore": 50,
+          "errorOrigin": "Low Semantic + Lexical Divergence"
+        },
+        {
+          "pairId": "HELD-Q14-PAIR-1-EXACT",
+          "candidateName": "Marcus Brody",
+          "jobTitle": "Senior Scrum Master / Agile Delivery Lead",
+          "category": "exact_match",
+          "skillScore": 0,
+          "semanticSim": 0.57,
+          "overallScore": 14,
+          "errorOrigin": "Skill Extractor / Domain Ontology Gap (0 skills matched)"
+        },
+        {
+          "pairId": "HELD-Q14-PAIR-2-PARAPHRASE",
+          "candidateName": "Marcus Brody",
+          "jobTitle": "Engineering Process & Delivery Facilitator",
+          "category": "paraphrase",
+          "skillScore": 0,
+          "semanticSim": 0.446,
+          "overallScore": 11,
+          "errorOrigin": "Skill Extractor / Domain Ontology Gap (0 skills matched)"
+        }
+      ],
+      "meanLatencyMs": 0
+    },
+    {
+      "modelId": "dynamic_semantic_rescue",
+      "modelName": "Dynamic Semantic Rescue (DSR)",
+      "description": "Production DSR: 75/25 default; dynamically shifts to 45/55 when neural sim >= 0.70 & skill >= 50%; calibrated for sparse job descriptions",
+      "classification": {
+        "threshold": 65,
+        "tp": 31,
+        "fp": 0,
+        "tn": 60,
+        "fn": 9,
+        "precision": 1,
+        "recall": 0.775,
+        "f1": 0.8732,
+        "accuracy": 0.91
+      },
+      "ranking": {
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 0.9862,
+        "ndcgAt5": 0.9953
+      },
+      "categoryBreakdown": {
+        "exact_match": {
+          "total": 20,
+          "correct": 19,
+          "accuracy": 0.95,
+          "avgScore": 76.7
+        },
+        "paraphrase": {
+          "total": 20,
+          "correct": 12,
+          "accuracy": 0.6,
+          "avgScore": 71
+        },
+        "partial_match": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 12.8
+        },
+        "hard_negative": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 6.4
+        },
+        "irrelevant": {
+          "total": 20,
+          "correct": 20,
+          "accuracy": 1,
+          "avgScore": 4.2
+        }
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        {
+          "pairId": "HELD-Q01-PAIR-2-PARAPHRASE",
+          "candidateName": "Ethan Ross",
+          "jobTitle": "Cloud Asynchronous Pipeline Architect",
+          "category": "paraphrase",
+          "skillScore": 34,
+          "semanticSim": 0.719,
+          "overallScore": 43,
+          "errorOrigin": "Lexical Vocabulary Mismatch"
+        },
+        {
+          "pairId": "HELD-Q03-PAIR-2-PARAPHRASE",
+          "candidateName": "Devon Vance",
+          "jobTitle": "Cloud Platform Automation Architect",
+          "category": "paraphrase",
+          "skillScore": 54,
+          "semanticSim": 0.654,
+          "overallScore": 57,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q04-PAIR-2-PARAPHRASE",
+          "candidateName": "Lucas Gomez",
+          "jobTitle": "End-to-End Application Developer",
+          "category": "paraphrase",
+          "skillScore": 62,
+          "semanticSim": 0.66,
+          "overallScore": 63,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q11-PAIR-2-PARAPHRASE",
+          "candidateName": "Nadia Chen",
+          "jobTitle": "Cloud Infrastructure Defense & Isolation Lead",
+          "category": "paraphrase",
+          "skillScore": 59,
+          "semanticSim": 0.678,
+          "overallScore": 61,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q12-PAIR-2-PARAPHRASE",
+          "candidateName": "Darius Cole",
+          "jobTitle": "Secure Code Lifecycle & Software Assurance Specialist",
+          "category": "paraphrase",
+          "skillScore": 48,
+          "semanticSim": 0.566,
+          "overallScore": 50,
+          "errorOrigin": "Low Semantic + Lexical Divergence"
+        },
+        {
+          "pairId": "HELD-Q14-PAIR-1-EXACT",
+          "candidateName": "Marcus Brody",
+          "jobTitle": "Senior Scrum Master / Agile Delivery Lead",
+          "category": "exact_match",
+          "skillScore": 0,
+          "semanticSim": 0.57,
+          "overallScore": 14,
+          "errorOrigin": "Skill Extractor / Domain Ontology Gap (0 skills matched)"
+        },
+        {
+          "pairId": "HELD-Q14-PAIR-2-PARAPHRASE",
+          "candidateName": "Marcus Brody",
+          "jobTitle": "Engineering Process & Delivery Facilitator",
+          "category": "paraphrase",
+          "skillScore": 0,
+          "semanticSim": 0.446,
+          "overallScore": 11,
+          "errorOrigin": "Skill Extractor / Domain Ontology Gap (0 skills matched)"
+        },
+        {
+          "pairId": "HELD-Q16-PAIR-2-PARAPHRASE",
+          "candidateName": "Christian Bauer",
+          "jobTitle": "Corporate Workflow & Efficiency Engineer",
+          "category": "paraphrase",
+          "skillScore": 91,
+          "semanticSim": 0.618,
+          "overallScore": 64,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        },
+        {
+          "pairId": "HELD-Q18-PAIR-2-PARAPHRASE",
+          "candidateName": "Liam Sterling",
+          "jobTitle": "Interactive 3D Virtual Worlds Architect",
+          "category": "paraphrase",
+          "skillScore": 91,
+          "semanticSim": 0.501,
+          "overallScore": 64,
+          "errorOrigin": "Near-Miss Under Threshold (60-64%)"
+        }
+      ],
+      "meanLatencyMs": 0.008
+    }
+  ]
+}

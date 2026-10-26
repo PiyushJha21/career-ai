@@ -228,6 +228,7 @@ export function initDatabase() {
       total_repos INTEGER DEFAULT 0,
       total_stars INTEGER DEFAULT 0,
       top_languages TEXT,
+      data_source TEXT DEFAULT 'Live GitHub REST API v3',
       analyzed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
@@ -243,6 +244,24 @@ export function initDatabase() {
       FOREIGN KEY (skill_id) REFERENCES skills(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS job_embeddings (
+      job_id TEXT PRIMARY KEY,
+      embedding TEXT NOT NULL,
+      model_name TEXT NOT NULL,
+      text_hash TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS resume_embeddings (
+      resume_id TEXT PRIMARY KEY,
+      embedding TEXT NOT NULL,
+      model_name TEXT NOT NULL,
+      text_hash TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (resume_id) REFERENCES resumes(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_user_skills_user ON user_skills(user_id);
     CREATE INDEX IF NOT EXISTS idx_job_skills_job ON job_skills(job_id);
     CREATE INDEX IF NOT EXISTS idx_career_skills_career ON career_skills(career_id);
@@ -250,6 +269,11 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_skill_relationships_source ON skill_relationships(source_skill_id);
     CREATE INDEX IF NOT EXISTS idx_skill_relationships_target ON skill_relationships(target_skill_id);
   `);
+
+  // Migrations for existing databases
+  try { db.exec("ALTER TABLE github_profiles ADD COLUMN data_source TEXT DEFAULT 'Live GitHub REST API v3';"); } catch {}
+  try { db.exec("ALTER TABLE job_embeddings ADD COLUMN text_hash TEXT;"); } catch {}
+  try { db.exec("ALTER TABLE resume_embeddings ADD COLUMN text_hash TEXT;"); } catch {}
 
   console.log('📦 SQLite database initialized with full schema and indexes.');
 }

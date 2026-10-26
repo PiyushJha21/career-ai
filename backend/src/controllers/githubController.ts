@@ -9,15 +9,19 @@ export async function analyzeProfile(req: AuthRequest, res: Response) {
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
     const { username } = req.body;
-    if (!username) return res.status(400).json({ error: 'GitHub username is required' });
+    if (!username || typeof username !== 'string' || !username.trim()) {
+      return res.status(400).json({ error: 'GitHub username is required' });
+    }
 
-    const result = await analyzeGitHubProfile(userId, username);
+    const result = await analyzeGitHubProfile(userId, username.trim());
     return res.json({
       message: 'GitHub profile analyzed and skills synced',
       data: result,
     });
   } catch (error: any) {
-    return res.status(500).json({ error: error.message || 'GitHub analysis failed' });
+    const msg = error.message || '';
+    const status = msg.includes('not found') ? 404 : msg.includes('rate limit') ? 429 : 500;
+    return res.status(status).json({ error: msg || 'GitHub analysis failed' });
   }
 }
 
@@ -39,9 +43,14 @@ export async function getStoredGitHubProfile(req: AuthRequest, res: Response) {
       WHERE ge.github_profile_id = ?
     `).all(profile.id);
 
+    const dataSource = profile.data_source || 'Demonstration Seed Data';
+
     return res.json({
       profile: {
         ...profile,
+        dataSource,
+        data_source: dataSource,
+        isDemo: dataSource.toLowerCase().includes('demonstration') || dataSource.toLowerCase().includes('seed'),
         topLanguages: JSON.parse(profile.top_languages || '{}'),
       },
       evidences,

@@ -95,10 +95,25 @@ export function generateXAIExplanation(
     });
   }
 
+  // Job description sparsity warning attribution
+  if (result.qualityWarning) {
+    negativeFactors.unshift({
+      factor: 'Job Description Quality Notice',
+      impact: result.isSparseDescription ? 'Low skill density calibration applied' : 'Quality advisory',
+      recommendation: result.qualityWarning,
+      prerequisiteStatus: 'Data Quality Advisory',
+      estimatedHours: 0,
+    });
+  }
+
   const matchedCount = result.matchedSkills.length;
   const totalTargetCount = result.matchedSkills.length + result.missingSkills.length + result.partialSkills.length;
 
-  let summary = `Your ${targetName} compatibility is ${result.overallScore}% based on ${matchedCount} of ${totalTargetCount} target competencies matched. `;
+  let summary = '';
+  if (result.qualityWarning) {
+    summary += `[Notice: ${result.qualityWarning}] `;
+  }
+  summary += `Your ${targetName} compatibility is ${result.overallScore}% based on ${matchedCount} of ${totalTargetCount} target competencies matched. `;
   if (result.overallScore >= 80) {
     summary += 'You have a strong competitive advantage with extensive core coverage.';
   } else if (result.overallScore >= 60) {
@@ -119,6 +134,6 @@ export function generateXAIExplanation(
       missingSkillsPenalty: result.missingSkills.length,
     },
     transparencyFormula:
-      'Score = (Σ [Skill_Weight * (0.50 + 0.30*(Proficiency/5) + 0.20*Confidence)] / Total_Weight) * 85 + (TF-IDF_Lexical_Cosine_Similarity * 15)',
+      'Score = DynamicRescue(SkillMatch, SemanticSim) [Default: 75% Skill + 25% Semantic; Rescued: 45% Skill + 55% Semantic when Sim >= 0.70 & Skill >= 50%; Calibrated when JD < 3 skills] | SkillMatch = (Σ [Weight * (0.50 + 0.30*(Prof/5) + 0.20*Conf)] / TotalWeight) * 100 | Semantic = all-MiniLM-L6-v2 Dense Cosine (or TF-IDF fallback)',
   };
 }

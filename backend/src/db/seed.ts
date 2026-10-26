@@ -278,8 +278,8 @@ export function seed() {
 
   const ghProfileId = uuid();
   db.prepare(`
-    INSERT INTO github_profiles (id, user_id, username, profile_url, avatar_url, total_repos, total_stars, top_languages)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO github_profiles (id, user_id, username, profile_url, avatar_url, total_repos, total_stars, top_languages, data_source)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     ghProfileId,
     userId,
@@ -293,7 +293,8 @@ export function seed() {
       TypeScript: 26,
       'C++': 18,
       Python: 14,
-    })
+    }),
+    'Demonstration Seed Data'
   );
 
   const ghEvidences = [

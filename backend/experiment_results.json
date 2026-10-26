@@ -1,0 +1,154 @@
+{
+  "timestamp": "2026-10-26T13:09:08.377Z",
+  "datasetSize": 20,
+  "formulasTested": [
+    {
+      "id": "formula_85_15",
+      "name": "Baseline 85/15 Fixed",
+      "description": "Existing production formula: 85% structured skill weight + 15% semantic similarity",
+      "classification": {
+        "threshold": 65,
+        "tp": 7,
+        "fp": 0,
+        "tn": 12,
+        "fn": 1,
+        "precision": 1,
+        "recall": 0.875,
+        "f1": 0.9333,
+        "accuracy": 0.95
+      },
+      "ranking": {
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 1,
+        "ndcgAt5": 1
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        {
+          "pairId": "Q3-PAIR-2-PARAPHRASE",
+          "category": "paraphrase",
+          "score": 57
+        }
+      ]
+    },
+    {
+      "id": "formula_75_25",
+      "name": "Alternative 75/25 Fixed",
+      "description": "Fixed balance: 75% structured skill weight + 25% semantic similarity",
+      "classification": {
+        "threshold": 65,
+        "tp": 7,
+        "fp": 0,
+        "tn": 12,
+        "fn": 1,
+        "precision": 1,
+        "recall": 0.875,
+        "f1": 0.9333,
+        "accuracy": 0.95
+      },
+      "ranking": {
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 1,
+        "ndcgAt5": 1
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        {
+          "pairId": "Q3-PAIR-2-PARAPHRASE",
+          "category": "paraphrase",
+          "score": 59
+        }
+      ]
+    },
+    {
+      "id": "formula_70_30",
+      "name": "Alternative 70/30 Fixed",
+      "description": "Fixed balance: 70% structured skill weight + 30% semantic similarity",
+      "classification": {
+        "threshold": 65,
+        "tp": 7,
+        "fp": 0,
+        "tn": 12,
+        "fn": 1,
+        "precision": 1,
+        "recall": 0.875,
+        "f1": 0.9333,
+        "accuracy": 0.95
+      },
+      "ranking": {
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 1,
+        "ndcgAt5": 1
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        {
+          "pairId": "Q3-PAIR-2-PARAPHRASE",
+          "category": "paraphrase",
+          "score": 60
+        }
+      ]
+    },
+    {
+      "id": "formula_dynamic_rescue",
+      "name": "Dynamic Semantic Rescue (DSR)",
+      "description": "75/25 default; dynamically elevates semantic weight to 55% when neural confidence is exceptionally high (sim >= 0.70) and candidate has core competency foundations (skill >= 50%)",
+      "classification": {
+        "threshold": 65,
+        "tp": 8,
+        "fp": 0,
+        "tn": 12,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "accuracy": 1
+      },
+      "ranking": {
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 1,
+        "ndcgAt5": 1
+      },
+      "falsePositives": [],
+      "falseNegatives": []
+    },
+    {
+      "id": "formula_dynamic_additive",
+      "name": "Dynamic Confidence Boost (DCB)",
+      "description": "75/25 base + additive conceptual bonus (+7% when sim >= 0.70 and skill >= 50%)",
+      "classification": {
+        "threshold": 65,
+        "tp": 8,
+        "fp": 0,
+        "tn": 12,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "accuracy": 1
+      },
+      "ranking": {
+        "mrr": 1,
+        "pAt1": 1,
+        "pAt3": 0.6667,
+        "rAt3": 1,
+        "ndcgAt3": 1,
+        "ndcgAt5": 1
+      },
+      "falsePositives": [],
+      "falseNegatives": []
+    }
+  ]
+}

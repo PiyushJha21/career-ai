@@ -9,6 +9,7 @@ export interface GitHubAnalysisResult {
   totalRepos: number;
   totalStars: number;
   topLanguages: Record<string, number>;
+  dataSource: string;
   evidences: {
     skillName: string;
     evidence: string;
@@ -115,9 +116,10 @@ export async function analyzeGitHubProfile(userId: string, username: string): Pr
   db.prepare('DELETE FROM github_profiles WHERE user_id = ?').run(userId);
 
   const profileId = crypto.randomUUID();
+  const dataSource = 'Live GitHub REST API v3';
   db.prepare(`
-    INSERT INTO github_profiles (id, user_id, username, profile_url, avatar_url, total_repos, total_stars, top_languages)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO github_profiles (id, user_id, username, profile_url, avatar_url, total_repos, total_stars, top_languages, data_source)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     profileId,
     userId,
@@ -126,7 +128,8 @@ export async function analyzeGitHubProfile(userId: string, username: string): Pr
     avatarUrl,
     totalRepos,
     totalStars,
-    JSON.stringify(topLanguages)
+    JSON.stringify(topLanguages),
+    dataSource
   );
 
   const insertEv = db.prepare(`
@@ -157,6 +160,7 @@ export async function analyzeGitHubProfile(userId: string, username: string): Pr
     totalRepos,
     totalStars,
     topLanguages,
+    dataSource,
     evidences,
   };
 }

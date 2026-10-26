@@ -1,7 +1,8 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { extractSkillsFromText } from '../ai/skillExtractor';
-import { matchSkillProfile } from '../ai/vectorMatcher';
+import { matchSkillProfile, matchSkillProfileAsync, cosineSimilarity } from '../ai/vectorMatcher';
+import { getOrComputeJobEmbedding, getOrComputeResumeEmbedding } from '../ai/embeddingService';
 import { generateXAIExplanation } from '../ai/explainableAI';
 import { db } from '../db/database';
 import crypto from 'crypto';
@@ -53,7 +54,11 @@ export async function analyzeJobDescription(req: AuthRequest, res: Response) {
         importanceWeight: e.confidence,
       }));
 
-      matchResult = matchSkillProfile(userSkills, targetSkills, undefined, description);
+      // Look up candidate's latest resume text for neural semantic embedding comparison
+      const latestResume: any = db.prepare('SELECT extracted_text FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
+      const userResumeText = latestResume?.extracted_text || '';
+
+      matchResult = await matchSkillProfileAsync(userSkills, targetSkills, userResumeText, description);
       explanation = generateXAIExplanation(title || 'Job Opportunity', matchResult);
     }
 
@@ -83,6 +88,9 @@ export async function getAllJobs(req: AuthRequest, res: Response) {
     const jobs: any[] = db.prepare('SELECT * FROM jobs ORDER BY created_at DESC').all();
 
     let userSkills: any[] = [];
+    let userEmbedding: number[] | null = null;
+    let userResumeText: string | undefined = undefined;
+
     if (userId) {
       userSkills = db.prepare(`
         SELECT s.name, s.category, us.proficiency, us.confidence, us.evidence_source
@@ -90,52 +98,94 @@ export async function getAllJobs(req: AuthRequest, res: Response) {
         JOIN skills s ON us.skill_id = s.id
         WHERE us.user_id = ?
       `).all(userId);
+
+      const latestResume: any = db.prepare('SELECT id, extracted_text FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
+      if (latestResume) {
+        userResumeText = latestResume.extracted_text;
+        userEmbedding = await getOrComputeResumeEmbedding(latestResume.id, latestResume.extracted_text);
+      }
     }
 
-    const formattedJobs = jobs.map((job) => {
-      const jSkills: any[] = db.prepare(`
-        SELECT s.name, s.category, js.required, js.importance_weight
-        FROM job_skills js
-        JOIN skills s ON js.skill_id = s.id
-        WHERE js.job_id = ?
-      `).all(job.id);
+    const formattedJobs = await Promise.all(
+      jobs.map(async (job) => {
+        const jSkills: any[] = db.prepare(`
+          SELECT s.name, s.category, js.required, js.importance_weight
+          FROM job_skills js
+          JOIN skills s ON js.skill_id = s.id
+          WHERE js.job_id = ?
+        `).all(job.id);
 
-      const targetSkills = jSkills.map((js) => ({
-        name: js.name,
-        category: js.category,
-        required: js.required === 1,
-        importanceWeight: js.importance_weight,
-      }));
+        const targetSkills = jSkills.map((js) => ({
+          name: js.name,
+          category: js.category,
+          required: js.required === 1,
+          importanceWeight: js.importance_weight,
+        }));
 
-      let compatibilityScore = null;
-      let matchedCount = 0;
-      let missingCount = targetSkills.length;
+        let compatibilityScore = null;
+        let matchedCount = 0;
+        let missingCount = targetSkills.length;
+        let semanticSimilarity = 0;
+        let semanticMethod: 'all-MiniLM-L6-v2' | 'tf-idf-fallback' | 'none' = 'none';
+        let hybridWeightingApplied: 'dynamic_semantic_rescue' | 'standard_75_25' | 'skill_only' = 'skill_only';
+        let isSparseDescription = targetSkills.length < 3;
+        let qualityWarning: string | undefined = undefined;
 
-      if (userSkills.length > 0) {
-        const matchRes = matchSkillProfile(userSkills, targetSkills);
-        compatibilityScore = matchRes.overallScore;
-        matchedCount = matchRes.matchedSkills.length;
-        missingCount = matchRes.missingSkills.length;
-      }
+        if (userSkills.length > 0) {
+          let simScore: number | undefined = undefined;
 
-      return {
-        id: job.id,
-        title: job.title,
-        company: job.company,
-        location: job.location,
-        description: job.description,
-        experienceLevel: job.experience_level,
-        domain: job.domain,
-        salaryRange: job.salary_range,
-        skills: {
-          required: jSkills.filter((s) => s.required === 1).map((s) => s.name),
-          preferred: jSkills.filter((s) => s.required === 0).map((s) => s.name),
-        },
-        compatibilityScore,
-        matchedCount,
-        missingCount,
-      };
-    });
+          if (userEmbedding && job.description) {
+            const jobVec = await getOrComputeJobEmbedding(job.id, job.description);
+            if (jobVec && jobVec.length === userEmbedding.length) {
+              simScore = cosineSimilarity(userEmbedding, jobVec);
+              semanticMethod = 'all-MiniLM-L6-v2';
+              semanticSimilarity = parseFloat(Math.min(1.0, Math.max(0.0, simScore)).toFixed(3));
+            }
+          }
+
+          const matchRes = matchSkillProfile(
+            userSkills,
+            targetSkills,
+            userResumeText,
+            job.description,
+            simScore,
+            semanticMethod
+          );
+
+          compatibilityScore = matchRes.overallScore;
+          matchedCount = matchRes.matchedSkills.length;
+          missingCount = matchRes.missingSkills.length;
+          semanticSimilarity = matchRes.semanticTextSimilarity;
+          semanticMethod = matchRes.semanticMethod || 'none';
+          hybridWeightingApplied = matchRes.hybridWeightingApplied || 'skill_only';
+          isSparseDescription = matchRes.isSparseDescription ?? isSparseDescription;
+          qualityWarning = matchRes.qualityWarning;
+        }
+
+        return {
+          id: job.id,
+          title: job.title,
+          company: job.company,
+          location: job.location,
+          description: job.description,
+          experienceLevel: job.experience_level,
+          domain: job.domain,
+          salaryRange: job.salary_range,
+          skills: {
+            required: jSkills.filter((s) => s.required === 1).map((s) => s.name),
+            preferred: jSkills.filter((s) => s.required === 0).map((s) => s.name),
+          },
+          compatibilityScore,
+          matchedCount,
+          missingCount,
+          semanticSimilarity,
+          semanticMethod,
+          hybridWeightingApplied,
+          isSparseDescription,
+          qualityWarning,
+        };
+      })
+    );
 
     return res.json({ jobs: formattedJobs });
   } catch (error: any) {
@@ -178,7 +228,29 @@ export async function getJobById(req: AuthRequest, res: Response) {
         importanceWeight: js.importance_weight,
       }));
 
-      matchResult = matchSkillProfile(userSkills, targetSkills);
+      let simScore: number | undefined = undefined;
+      let semMethod: 'all-MiniLM-L6-v2' | 'tf-idf-fallback' | 'none' = 'none';
+
+      const latestResume: any = db.prepare('SELECT id, extracted_text FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
+      if (latestResume && job.description) {
+        const [uVec, jVec] = await Promise.all([
+          getOrComputeResumeEmbedding(latestResume.id, latestResume.extracted_text),
+          getOrComputeJobEmbedding(job.id, job.description),
+        ]);
+        if (uVec && jVec && uVec.length === jVec.length) {
+          simScore = cosineSimilarity(uVec, jVec);
+          semMethod = 'all-MiniLM-L6-v2';
+        }
+      }
+
+      matchResult = matchSkillProfile(
+        userSkills,
+        targetSkills,
+        latestResume?.extracted_text,
+        job.description,
+        simScore,
+        semMethod
+      );
       explanation = generateXAIExplanation(job.title, matchResult);
     }
 

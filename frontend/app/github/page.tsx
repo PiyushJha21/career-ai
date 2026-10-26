@@ -5,6 +5,7 @@ import {
   Search,
   CheckCircle2,
   ShieldCheck,
+  AlertCircle,
   Code,
   Star,
   GitBranch,
@@ -193,20 +194,27 @@ function GitHubEvidenceContent() {
                 <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
                   <span className="flex items-center gap-1">
                     <GitBranch className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-                    <span>{profileData.profile.total_repos || 18} Repositories</span>
+                    <span>{profileData.profile.total_repos ?? 0} Repositories</span>
                   </span>
                   <span className="flex items-center gap-1">
                     <Star className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-                    <span>{profileData.profile.total_stars || 42} Stars</span>
+                    <span>{profileData.profile.total_stars ?? 0} Stars</span>
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Skill Evidence Verified</span>
-            </div>
+            {profileData.profile.isDemo || (profileData.profile.dataSource && profileData.profile.dataSource.toLowerCase().includes('demo')) ? (
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs font-bold">
+                <AlertCircle className="w-4 h-4" />
+                <span>Demonstration Seed Data</span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
+                <ShieldCheck className="w-4 h-4" />
+                <span>Live GitHub REST API Verified</span>
+              </div>
+            )}
           </div>
 
           {/* Grid: Language Distribution Chart & Verified Evidences */}
