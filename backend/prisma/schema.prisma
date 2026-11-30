@@ -1,5 +1,5 @@
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -36,7 +36,8 @@ model Resume {
   parsedData    String?   // JSON structured representation
   createdAt     DateTime  @default(now())
 
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resumeEmbedding ResumeEmbedding?
 }
 
 model Education {
@@ -124,6 +125,7 @@ model Job {
 
   jobSkills       JobSkill[]
   simulations     WhatIfSimulation[]
+  jobEmbedding    JobEmbedding?
 }
 
 model JobSkill {
@@ -284,4 +286,24 @@ model GithubEvidence {
   skill           Skill         @relation(fields: [skillId], references: [id], onDelete: Cascade)
 
   @@unique([githubProfileId, skillId])
+}
+
+model JobEmbedding {
+  jobId      String   @id
+  embedding  String
+  modelName  String
+  textHash   String?
+  createdAt  DateTime @default(now())
+
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+}
+
+model ResumeEmbedding {
+  resumeId   String   @id
+  embedding  String
+  modelName  String
+  textHash   String?
+  createdAt  DateTime @default(now())
+
+  resume     Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
 }

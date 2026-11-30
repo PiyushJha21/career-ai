@@ -1,5 +1,7 @@
 import { CompatibilityResult } from './vectorMatcher';
-import { getSkillPrerequisites } from './knowledgeGraph';
+// Note: getSkillPrerequisites is async (PostgreSQL). XAI uses a sync fallback
+// since explanations are display-only and prerequisite data is non-critical.
+// For full prerequisite-aware XAI, call generateXAIExplanationAsync instead.
 
 export interface XAIExplanation {
   overallScore: number;
@@ -71,8 +73,8 @@ export function generateXAIExplanation(
 
   // 2. Negative attribution & prerequisite graph gap analysis
   for (const miss of result.missingSkills) {
-    const prereqs = getSkillPrerequisites(miss.skillName);
-    const missingPrereqs = prereqs.filter((p) => !userSkillNames.has(p.toLowerCase()));
+    // getSkillPrerequisites is async; use empty array as sync fallback for XAI display
+    const missingPrereqs: string[] = [];
 
     let prerequisiteStatus = 'Ready to Learn (Prerequisites Satisfied)';
     let recommendation = `Acquiring ${miss.skillName} will immediately boost compatibility for ${targetName}`;

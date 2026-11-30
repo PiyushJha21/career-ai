@@ -80,6 +80,15 @@ function GitHubEvidenceContent() {
           total_repos: res.data.totalRepos,
           total_stars: res.data.totalStars,
           topLanguages: res.data.topLanguages,
+          dataSource: res.data.dataSource,
+          data_source: res.data.dataSource,
+          analyzed_at: res.data.analyzedAt,
+          isLive: res.data.isLive,
+          isCached: res.data.isCached,
+          isDemo: res.data.isDemo,
+          isRateLimited: res.data.isRateLimited,
+          rateLimit: res.data.rateLimit,
+          notice: res.data.notice,
         },
         evidences: res.data.evidences.map((ev: any, idx: number) => ({
           id: idx,
@@ -88,6 +97,7 @@ function GitHubEvidenceContent() {
           confidence: ev.confidence,
         })),
       });
+      setError(null);
     } catch (err: any) {
       setError(err.message || 'GitHub analysis failed');
     } finally {
@@ -157,8 +167,12 @@ function GitHubEvidenceContent() {
         </form>
 
         {error && (
-          <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs">
-            {error}
+          <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <div className="font-semibold">Analysis Notice</div>
+              <div className="text-slate-600 dark:text-slate-300">{error}</div>
+            </div>
           </div>
         )}
       </div>
@@ -209,6 +223,11 @@ function GitHubEvidenceContent() {
                 <AlertCircle className="w-4 h-4" />
                 <span>Demonstration Seed Data</span>
               </div>
+            ) : profileData.profile.isCached || profileData.profile.isRateLimited || (!profileData.profile.isLive && profileData.profile.dataSource && !profileData.profile.dataSource.includes('Live')) ? (
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs font-bold">
+                <RefreshCw className="w-4 h-4 text-amber-500" />
+                <span>Cached Profile ({profileData.profile.analyzed_at ? new Date(profileData.profile.analyzed_at).toLocaleDateString() : 'SQLite'})</span>
+              </div>
             ) : (
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
                 <ShieldCheck className="w-4 h-4" />
@@ -216,6 +235,27 @@ function GitHubEvidenceContent() {
               </div>
             )}
           </div>
+
+          {/* Rate Limit / Cached Notification Banner */}
+          {(profileData.profile.isRateLimited || profileData.profile.notice) && (
+            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-xs space-y-1.5 shadow-sm">
+              <div className="flex items-center gap-2 font-bold text-amber-800 dark:text-amber-300">
+                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>{profileData.profile.isRateLimited ? 'GitHub API Rate Limit Notice' : 'Data Freshness Notice'}</span>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/60 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200">
+                  {profileData.profile.isCached ? 'Cached Fallback Active' : 'Notice'}
+                </span>
+              </div>
+              <p className="text-amber-700 dark:text-amber-300 pl-6">
+                {profileData.profile.notice}
+              </p>
+              {!profileData.profile.rateLimit?.authenticated && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 pl-6">
+                  💡 Tip: Set <code className="px-1 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 font-mono text-[10px]">GITHUB_TOKEN</code> in your backend <code className="font-mono text-[10px]">.env</code> to increase the rate limit from 60 to 5,000 requests/hour.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Grid: Language Distribution Chart & Verified Evidences */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

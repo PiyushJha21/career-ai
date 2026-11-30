@@ -33,14 +33,14 @@ export interface GeneratedRoadmap {
 /**
  * Generates an adaptive learning roadmap tailored to user's missing skills for a target career
  */
-export function generateAdaptiveRoadmap(userId: string, targetCareerId: string): GeneratedRoadmap {
-  const career: any = db.prepare('SELECT id, name, description FROM careers WHERE id = ?').get(targetCareerId);
+export async function generateAdaptiveRoadmap(userId: string, targetCareerId: string): Promise<GeneratedRoadmap> {
+  const career: any = await db.prepare('SELECT id, name, description FROM careers WHERE id = ?').get(targetCareerId);
   if (!career) {
     throw new Error('Career not found');
   }
 
   // Get user skills
-  const userSkills: any[] = db.prepare(`
+  const userSkills: any[] = await db.prepare(`
     SELECT s.id as skill_id, s.name
     FROM user_skills us
     JOIN skills s ON us.skill_id = s.id
@@ -49,7 +49,7 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
   const userSkillNames = new Set(userSkills.map((u) => u.name.toLowerCase().trim()));
 
   // Get career required & preferred skills
-  const careerSkills: any[] = db.prepare(`
+  const careerSkills: any[] = await db.prepare(`
     SELECT s.id, s.name, s.category, s.difficulty, cs.required, cs.importance_weight
     FROM career_skills cs
     JOIN skills s ON cs.skill_id = s.id
@@ -69,23 +69,23 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
   const missingSkillNames = missingSkills.map((m) => m.name);
 
   // Topological sorting based on Knowledge Graph
-  const sortedMissingSkillNames = sortSkillsByPrerequisites(missingSkillNames);
+  const sortedMissingSkillNames = await sortSkillsByPrerequisites(missingSkillNames);
 
   // Clear existing roadmap for this career or create new
-  let roadmap: any = db.prepare('SELECT id, overall_progress FROM roadmaps WHERE user_id = ? AND target_career_id = ?').get(userId, targetCareerId);
+  let roadmap: any = await db.prepare('SELECT id, overall_progress FROM roadmaps WHERE user_id = ? AND target_career_id = ?').get(userId, targetCareerId);
   let roadmapId = roadmap ? roadmap.id : crypto.randomUUID();
 
   // Preserve existing item progress before cleaning up old records
   const previousStatusMap = new Map<string, 'pending' | 'in_progress' | 'completed'>();
   if (roadmap) {
-    const existingItems: any[] = db.prepare('SELECT skill_id, status FROM roadmap_items WHERE roadmap_id = ?').all(roadmapId);
+    const existingItems: any[] = await db.prepare('SELECT skill_id, status FROM roadmap_items WHERE roadmap_id = ?').all(roadmapId);
     for (const item of existingItems) {
       previousStatusMap.set(item.skill_id, item.status);
     }
     // Clean old items to regenerate fresh adaptive roadmap with topological order
-    db.prepare('DELETE FROM roadmap_items WHERE roadmap_id = ?').run(roadmapId);
+    await db.prepare('DELETE FROM roadmap_items WHERE roadmap_id = ?').run(roadmapId);
   } else {
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO roadmaps (id, user_id, target_career_id, overall_progress)
       VALUES (?, ?, ?, 0)
     `).run(roadmapId, userId, targetCareerId);
@@ -108,7 +108,7 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
     processedSkillIds.add(skillData.id);
 
     // Prerequisite lookups
-    const prereqs = getSkillPrerequisites(sName);
+    const prereqs = await getSkillPrerequisites(sName);
 
     // Group 2 items per progressive level
     if (itemsInCurrentLevel >= 2) {
@@ -118,7 +118,7 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
     itemsInCurrentLevel++;
 
     const estHours = skillData.difficulty === 'Advanced' ? 35 : skillData.difficulty === 'Intermediate' ? 20 : 12;
-    const isRequired = skillData.required === 1;
+    const isRequired = skillData.required === 1 || Boolean(skillData.required);
     const reason = isRequired
       ? `Crucial foundational requirement for ${career.name} (Weight: ${Math.round(skillData.importance_weight * 100)}%)`
       : `High-value differentiator that elevates competitive profile for ${career.name}`;
@@ -131,7 +131,7 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
       (preservedStatus === 'completed' || preservedStatus === 'in_progress') ? preservedStatus : 'pending';
 
     const itemId = crypto.randomUUID();
-    insertItem.run(
+    await insertItem.run(
       itemId,
       roadmapId,
       skillData.id,
@@ -144,7 +144,7 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
     );
 
     // Get curated learning resources
-    const resources: any[] = db.prepare(`
+    const resources: any[] = await db.prepare(`
       SELECT title, type, url, difficulty, estimated_hours
       FROM learning_resources
       WHERE skill_id = ?
@@ -175,8 +175,8 @@ export function generateAdaptiveRoadmap(userId: string, targetCareerId: string):
   const completedCount = steps.filter((s) => s.status === 'completed').length;
   const overallProgress = steps.length > 0 ? Math.round((completedCount / steps.length) * 100) : 100;
 
-  // Persist updated progress to SQLite
-  db.prepare('UPDATE roadmaps SET overall_progress = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(overallProgress, roadmapId);
+  // Persist updated progress
+  await db.prepare('UPDATE roadmaps SET overall_progress = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(overallProgress, roadmapId);
 
   return {
     roadmapId,

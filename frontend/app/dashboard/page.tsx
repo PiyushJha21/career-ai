@@ -251,8 +251,10 @@ function DashboardContent() {
   const verifiedSkillsCount = profile?.skills?.filter((s: any) => s.confidence >= 0.85).length || 0;
   const nextMilestone = roadmap?.steps?.find((s: any) => s.status !== 'completed') || roadmap?.steps?.[0];
   const displayName = profile?.user?.name || user?.name || 'Candidate';
-  const educationField = profile?.education?.[0]?.field || 'Computer Science & Engineering';
-  const institutionName = profile?.education?.[0]?.institution || 'Delhi Technological University (DTU)';
+  const userEducation = profile?.education?.[0];
+  const hasUserCollege = Boolean(userEducation?.institution && userEducation.institution.trim().length > 0);
+  const institutionName = hasUserCollege ? userEducation.institution.trim() : 'College not added';
+  const educationField = userEducation?.field?.trim() || (hasUserCollege ? 'Computer Science & Engineering' : null);
 
   return (
     <div className="p-4 sm:p-6 md:p-8 pl-4 sm:pl-6 md:pl-72 space-y-8 max-w-7xl mx-auto transition-colors duration-200">
@@ -270,9 +272,23 @@ function DashboardContent() {
               </span>
             </div>
             <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-foreground">{institutionName}</span>
-              <span>•</span>
-              <span>{educationField}</span>
+              {hasUserCollege ? (
+                <span className="font-semibold text-foreground">{institutionName}</span>
+              ) : (
+                <Link
+                  href="/resume"
+                  title="Upload resume to add your college"
+                  className="text-muted-foreground hover:text-indigo-500 dark:hover:text-cyan-400 italic transition-colors"
+                >
+                  {institutionName}
+                </Link>
+              )}
+              {educationField && (
+                <>
+                  <span>•</span>
+                  <span>{educationField}</span>
+                </>
+              )}
               <span>•</span>
               <span>
                 {userSkillsCount > 0

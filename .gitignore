@@ -28,6 +28,7 @@ out/
 *.db-wal
 *.sqlite
 *.sqlite3
+.backups/
 
 # Logs & Testing
 npm-debug.log*

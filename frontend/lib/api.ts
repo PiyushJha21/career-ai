@@ -1,4 +1,6 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+// In production on Render, NEXT_PUBLIC_API_URL should point to the public backend web service URL (e.g. https://career-ai-backend.onrender.com/api)
+const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+const API_BASE_URL = rawApiUrl.endsWith('/') ? rawApiUrl.slice(0, -1) : rawApiUrl;
 
 export class ApiError extends Error {
   status: number;
@@ -159,6 +161,20 @@ export const authApi = {
     return request<any>('/auth/profile');
   },
 
+  updateEducation: async (data: {
+    institution: string;
+    degree?: string;
+    field?: string;
+    startYear?: number;
+    endYear?: number;
+    grade?: string;
+  }) => {
+    return request<{ message: string; education: any[] }>('/auth/education', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
   logout: () => {
     removeAuthToken();
   },
@@ -280,14 +296,18 @@ export const simulatorApi = {
 
 // ==================== GITHUB APIs ====================
 export const githubApi = {
-  analyzeProfile: async (username: string) => {
+  analyzeProfile: async (username: string, forceRefresh: boolean = false) => {
     return request<any>('/github/analyze', {
       method: 'POST',
-      body: JSON.stringify({ username }),
+      body: JSON.stringify({ username, forceRefresh }),
     });
   },
 
   getStoredProfile: async () => {
     return request<any>('/github');
+  },
+
+  getRateLimit: async () => {
+    return request<any>('/github/rate-limit');
   },
 };

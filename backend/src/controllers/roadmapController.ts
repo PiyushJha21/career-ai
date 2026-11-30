@@ -13,15 +13,15 @@ export async function generateRoadmap(req: AuthRequest, res: Response) {
 
     if (!careerId) {
       // Default to top career recommendation or Backend Developer
-      const topCareer: any = db.prepare('SELECT id FROM careers WHERE name LIKE ? LIMIT 1').get('%Backend%');
-      careerId = topCareer ? topCareer.id : (db.prepare('SELECT id FROM careers LIMIT 1').get() as any)?.id;
+      const topCareer: any = await db.prepare('SELECT id FROM careers WHERE name LIKE ? LIMIT 1').get('%Backend%');
+      careerId = topCareer ? topCareer.id : (await db.prepare('SELECT id FROM careers LIMIT 1').get() as any)?.id;
     }
 
     if (!careerId) {
       return res.status(404).json({ error: 'No career track found to generate roadmap' });
     }
 
-    const roadmap = generateAdaptiveRoadmap(userId, careerId);
+    const roadmap = await generateAdaptiveRoadmap(userId, careerId);
     return res.json({ roadmap });
   } catch (error: any) {
     console.error('Error generating roadmap:', error);
@@ -45,23 +45,23 @@ export async function getActiveRoadmap(req: AuthRequest, res: Response) {
     }
     query += ' ORDER BY r.created_at DESC LIMIT 1';
 
-    const roadmap: any = db.prepare(query).get(...params);
+    const roadmap: any = await db.prepare(query).get(...params);
 
     if (!roadmap) {
       // Auto-generate one for specified career or top career
       let targetCareerId = (careerId as string) || null;
       if (!targetCareerId) {
-        const defaultCareer: any = db.prepare('SELECT id FROM careers WHERE name LIKE ? LIMIT 1').get('%Backend%') || db.prepare('SELECT id FROM careers LIMIT 1').get();
+        const defaultCareer: any = (await db.prepare('SELECT id FROM careers WHERE name LIKE ? LIMIT 1').get('%Backend%')) || (await db.prepare('SELECT id FROM careers LIMIT 1').get());
         targetCareerId = defaultCareer?.id;
       }
       if (targetCareerId) {
-        const generated = generateAdaptiveRoadmap(userId, targetCareerId);
+        const generated = await generateAdaptiveRoadmap(userId, targetCareerId);
         return res.json({ roadmap: generated });
       }
       return res.status(404).json({ message: 'No roadmap found' });
     }
 
-    const items: any[] = db.prepare(`
+    const items: any[] = await db.prepare(`
       SELECT ri.*, s.name as skill_name, s.category, s.difficulty
       FROM roadmap_items ri
       JOIN skills s ON ri.skill_id = s.id
@@ -69,26 +69,28 @@ export async function getActiveRoadmap(req: AuthRequest, res: Response) {
       ORDER BY ri.order_index ASC
     `).all(roadmap.id);
 
-    const formattedSteps = items.map((item) => {
-      const resources: any[] = db.prepare(`
-        SELECT title, type, url, difficulty, estimated_hours
-        FROM learning_resources
-        WHERE skill_id = ?
-      `).all(item.skill_id);
+    const formattedSteps = await Promise.all(
+      items.map(async (item) => {
+        const resources: any[] = await db.prepare(`
+          SELECT title, type, url, difficulty, estimated_hours
+          FROM learning_resources
+          WHERE skill_id = ?
+        `).all(item.skill_id);
 
-      return {
-        id: item.id,
-        skillId: item.skill_id,
-        skillName: item.skill_name,
-        category: item.category,
-        level: item.level,
-        status: item.status,
-        estimatedHours: item.estimated_hours,
-        reason: item.reason,
-        projectIdea: item.project_idea,
-        resources,
-      };
-    });
+        return {
+          id: item.id,
+          skillId: item.skill_id,
+          skillName: item.skill_name,
+          category: item.category,
+          level: item.level,
+          status: item.status,
+          estimatedHours: item.estimated_hours,
+          reason: item.reason,
+          projectIdea: item.project_idea,
+          resources,
+        };
+      })
+    );
 
     return res.json({
       roadmap: {
@@ -117,16 +119,16 @@ export async function updateRoadmapItemStatus(req: AuthRequest, res: Response) {
       return res.status(400).json({ error: 'Invalid status value' });
     }
 
-    const item: any = db.prepare('SELECT roadmap_id, skill_id FROM roadmap_items WHERE id = ?').get(itemId);
+    const item: any = await db.prepare('SELECT roadmap_id, skill_id FROM roadmap_items WHERE id = ?').get(itemId);
     if (!item) {
       return res.status(404).json({ error: 'Roadmap item not found' });
     }
 
-    db.prepare('UPDATE roadmap_items SET status = ? WHERE id = ?').run(status, itemId);
+    await db.prepare('UPDATE roadmap_items SET status = ? WHERE id = ?').run(status, itemId);
 
     // If marked completed, also add to user_skills
     if (status === 'completed') {
-      db.prepare(`
+      await db.prepare(`
         INSERT INTO user_skills (id, user_id, skill_id, proficiency, confidence, evidence_source)
         VALUES (?, ?, ?, 4, 0.9, 'roadmap')
         ON CONFLICT(user_id, skill_id) DO UPDATE SET
@@ -137,11 +139,11 @@ export async function updateRoadmapItemStatus(req: AuthRequest, res: Response) {
     }
 
     // Recalculate overall progress
-    const allItems: any[] = db.prepare('SELECT status FROM roadmap_items WHERE roadmap_id = ?').all(item.roadmap_id);
+    const allItems: any[] = await db.prepare('SELECT status FROM roadmap_items WHERE roadmap_id = ?').all(item.roadmap_id);
     const completedCount = allItems.filter((i) => i.status === 'completed').length;
     const overallProgress = allItems.length > 0 ? Math.round((completedCount / allItems.length) * 100) : 0;
 
-    db.prepare('UPDATE roadmaps SET overall_progress = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(overallProgress, item.roadmap_id);
+    await db.prepare('UPDATE roadmaps SET overall_progress = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(overallProgress, item.roadmap_id);
 
     return res.json({ message: 'Roadmap item updated', status, overallProgress });
   } catch (error: any) {

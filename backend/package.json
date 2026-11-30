@@ -2,15 +2,17 @@
   "name": "ai-career-intelligence-backend",
   "version": "1.0.0",
   "description": "AI Career Intelligence System Express Backend",
-  "main": "dist/server.js",
+  "main": "dist/src/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node dist/src/server.js",
     "test:ai": "ts-node src/test/aiEvaluation.ts",
     "test:metrics": "ts-node src/test/evaluationLogic.test.ts",
     "test:regression": "ts-node src/test/hybridRegression.test.ts",
     "test:quality": "ts-node src/test/qualityImprovements.test.ts",
+    "test:github": "ts-node src/test/githubEvidenceRegression.test.ts",
+    "test:github:ratelimit": "ts-node src/test/githubRateLimitHandling.test.ts",
     "test:audit": "ts-node src/test/reproducibilityAudit.ts",
     "test:experiment": "ts-node src/test/controlledExperiment.ts",
     "test:e2e": "ts-node src/test/verifyE2EEndpoints.ts",
@@ -24,6 +26,7 @@
   "dependencies": {
     "@prisma/client": "^5.19.0",
     "@types/better-sqlite3": "^9.6.0",
+    "@types/pg": "^8.23.1",
     "@xenova/transformers": "^2.17.2",
     "bcryptjs": "^2.4.3",
     "better-sqlite3": "^13.0.3",
@@ -36,6 +39,7 @@
     "multer": "^1.4.5-lts.1",
     "natural": "^8.0.1",
     "pdf-parse": "^1.1.1",
+    "pg": "^8.23.1",
     "zod": "^3.23.8"
   },
   "devDependencies": {

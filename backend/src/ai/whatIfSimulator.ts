@@ -46,9 +46,9 @@ export interface WhatIfSimulationResult {
 /**
  * Runs What-If simulation recalculating real vector compatibility scores
  */
-export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulationResult {
+export async function runWhatIfSimulation(req: WhatIfSimulationRequest): Promise<WhatIfSimulationResult> {
   // 1. Fetch user's existing skills
-  const userSkills: any[] = db.prepare(`
+  const userSkills: any[] = await db.prepare(`
     SELECT s.id, s.name, s.category, us.proficiency, us.confidence
     FROM user_skills us
     JOIN skills s ON us.skill_id = s.id
@@ -81,14 +81,13 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
   // Fetch simulated skills details for new skills
   const simSkillDetails: any[] = [];
   for (const sName of trulyNewSkillNames) {
-    const s: any = db.prepare('SELECT id, name, category, difficulty FROM skills WHERE LOWER(name) = LOWER(?)').get(sName.trim());
+    const s: any = await db.prepare('SELECT id, name, category, difficulty FROM skills WHERE LOWER(name) = LOWER(?)').get(sName.trim());
     if (s) {
       simSkillDetails.push(s);
     }
   }
 
   // Simulated profile adds truly new skills (proficiency 4, confidence 0.9)
-  // Already acquired skills are NOT duplicated and do not increase score again
   const simulatedProfile = [
     ...baseSkills,
     ...simSkillDetails.map((s) => ({
@@ -101,7 +100,7 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
   ];
 
   // 2. Fetch all careers and determine Target Career
-  const careers: any[] = db.prepare('SELECT id, name, description, average_salary FROM careers').all();
+  const careers: any[] = await db.prepare('SELECT id, name, description, average_salary FROM careers').all();
   const careerDeltas: {
     id: string;
     name: string;
@@ -112,8 +111,8 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
   }[] = [];
 
   // Helper to load target skills for a career
-  const getCareerTargetSkills = (careerId: string) => {
-    const cSkills: any[] = db.prepare(`
+  const getCareerTargetSkills = async (careerId: string) => {
+    const cSkills: any[] = await db.prepare(`
       SELECT s.name, s.category, cs.required, cs.importance_weight
       FROM career_skills cs
       JOIN skills s ON cs.skill_id = s.id
@@ -123,7 +122,7 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
     return cSkills.map((cs) => ({
       name: cs.name,
       category: cs.category,
-      required: cs.required === 1,
+      required: cs.required === 1 || Boolean(cs.required),
       importanceWeight: cs.importance_weight,
     }));
   };
@@ -132,7 +131,7 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
   let selectedCareerAfter = 0;
 
   for (const c of careers) {
-    const targetSkills = getCareerTargetSkills(c.id);
+    const targetSkills = await getCareerTargetSkills(c.id);
     const beforeRes = matchSkillProfile(baseSkills, targetSkills);
     const afterRes = matchSkillProfile(simulatedProfile, targetSkills);
     const delta = Math.max(0, afterRes.overallScore - beforeRes.overallScore);
@@ -157,26 +156,27 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
   // Identify the target career object
   let targetCareerObj = careers.find((c) => c.id === req.targetCareerId);
   if (!targetCareerObj && careers.length > 0) {
-    // Fall back to top career by base match
-    const rankedBase = [...careers].map((c) => {
-      const ts = getCareerTargetSkills(c.id);
-      return { career: c, score: matchSkillProfile(baseSkills, ts).overallScore };
-    }).sort((a, b) => b.score - a.score);
+    const rankedBase = await Promise.all(
+      careers.map(async (c) => {
+        const ts = await getCareerTargetSkills(c.id);
+        return { career: c, score: matchSkillProfile(baseSkills, ts).overallScore };
+      })
+    );
+    rankedBase.sort((a, b) => b.score - a.score);
     targetCareerObj = rankedBase[0]?.career || careers[0];
   }
 
   const targetCareerId = targetCareerObj ? targetCareerObj.id : req.targetCareerId;
   const targetCareerName = targetCareerObj ? targetCareerObj.name : 'Target Career';
-  const targetCareerSkills = targetCareerId ? getCareerTargetSkills(targetCareerId) : [];
+  const targetCareerSkills = targetCareerId ? await getCareerTargetSkills(targetCareerId) : [];
 
   const overallBefore = selectedCareerBefore || (targetCareerSkills.length > 0 ? matchSkillProfile(baseSkills, targetCareerSkills).overallScore : 65);
   const overallAfter = selectedCareerAfter || (targetCareerSkills.length > 0 ? matchSkillProfile(simulatedProfile, targetCareerSkills).overallScore : 80);
   const overallDelta = Math.max(0, overallAfter - overallBefore);
 
-  // 3. Calculate individual skill ROI contribution using the EXACT SAME target career pipeline
+  // 3. Calculate individual skill ROI contribution
   const addedSkills: { name: string; category: string; roiContribution: number }[] = [];
 
-  // Truly new skills evaluated against the target career
   for (const s of simSkillDetails) {
     const singleSkillProfile = [
       ...baseSkills,
@@ -192,7 +192,6 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
     });
   }
 
-  // Already acquired skills contribute +0% (cannot double-count)
   for (const sName of alreadyAcquiredSkillNames) {
     const existing = baseSkills.find((bs) => bs.name.toLowerCase().trim() === sName.toLowerCase().trim());
     addedSkills.push({
@@ -203,8 +202,7 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
   }
 
   // 4. Fetch all jobs and calculate Before vs After scores
-  // A job is "newly unlocked" if candidate was ineligible (< 65) before and becomes eligible (>= 65) after
-  const jobs: any[] = db.prepare('SELECT id, title, company, location, salary_range FROM jobs').all();
+  const jobs: any[] = await db.prepare('SELECT id, title, company, location, salary_range FROM jobs').all();
   const unlockedJobs: {
     id: string;
     title: string;
@@ -217,7 +215,7 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
   }[] = [];
 
   for (const j of jobs) {
-    const jSkills: any[] = db.prepare(`
+    const jSkills: any[] = await db.prepare(`
       SELECT s.name, s.category, js.required, js.importance_weight
       FROM job_skills js
       JOIN skills s ON js.skill_id = s.id
@@ -227,7 +225,7 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
     const targetSkills = jSkills.map((js) => ({
       name: js.name,
       category: js.category,
-      required: js.required === 1,
+      required: js.required === 1 || Boolean(js.required),
       importanceWeight: js.importance_weight,
     }));
 
@@ -235,7 +233,6 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
     const afterRes = matchSkillProfile(simulatedProfile, targetSkills);
     const delta = afterRes.overallScore - beforeRes.overallScore;
 
-    // Newly unlocked: crossed the 65% interview readiness threshold
     if (beforeRes.overallScore < 65 && afterRes.overallScore >= 65) {
       unlockedJobs.push({
         id: j.id,
@@ -250,7 +247,7 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
     }
   }
 
-  // 5. Build dynamic, accurate strategic insight
+  // 5. Build dynamic strategic insight
   let strategicInsight = '';
   if (overallDelta > 0) {
     strategicInsight = `By adding ${trulyNewSkillNames.join(', ')}, your ${targetCareerName} compatibility improves from ${overallBefore}% to ${overallAfter}% (+${overallDelta}%). This closes key competency requirements and unlocks ${unlockedJobs.length} new hiring opportunities across tech firms.`;
@@ -260,9 +257,9 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
     strategicInsight = `Adding ${requestedSkillNames.join(', ')} does not directly impact the required competencies for ${targetCareerName}. Baseline compatibility remains steady at ${overallBefore}%. Focus on required gaps for this track to boost compatibility.`;
   }
 
-  // 6. Persist simulation to database
+  // 6. Persist simulation to PostgreSQL database
   const simulationId = crypto.randomUUID();
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO what_if_simulations (id, user_id, target_career_id, target_job_id, before_score, after_score, delta, unlocked_careers)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
@@ -277,7 +274,7 @@ export function runWhatIfSimulation(req: WhatIfSimulationRequest): WhatIfSimulat
   );
 
   for (const s of simSkillDetails) {
-    db.prepare('INSERT OR IGNORE INTO what_if_skills (id, simulation_id, skill_id) VALUES (?, ?, ?)').run(
+    await db.prepare('INSERT INTO what_if_skills (id, simulation_id, skill_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').run(
       crypto.randomUUID(),
       simulationId,
       s.id

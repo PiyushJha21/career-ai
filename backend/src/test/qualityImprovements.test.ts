@@ -28,44 +28,44 @@ async function runQualityImprovementSuite() {
   clearOntologyCache();
 
   // -------------------------------------------------------------------------------------------------
-  // 1. Skill Ontology & SQLite Integrity
+  // 1. Skill Ontology & PostgreSQL Integrity
   // -------------------------------------------------------------------------------------------------
   console.log('--- 1. Database Integrity & Ontology Preservation ---');
 
-  const skillCount: any = db.prepare('SELECT count(*) as count FROM skills').get();
-  assert(skillCount.count >= 67, 'SQLite skills table contains expanded ontology (>= 67 skills)', `Found: ${skillCount.count}`);
+  const skillCount: any = await db.prepare('SELECT count(*) as count FROM skills').get();
+  assert(parseInt(skillCount.count, 10) >= 67, 'PostgreSQL skills table contains expanded ontology (>= 67 skills)', `Found: ${skillCount.count}`);
 
-  const agileSkill: any = db.prepare('SELECT * FROM skills WHERE name = ?').get('Agile');
-  assert(!!agileSkill, 'Agile exists as canonical skill in SQLite');
+  const agileSkill: any = await db.prepare('SELECT * FROM skills WHERE name = ?').get('Agile');
+  assert(!!agileSkill, 'Agile exists as canonical skill in PostgreSQL');
 
-  const scrumSkill: any = db.prepare('SELECT * FROM skills WHERE name = ?').get('Scrum');
-  assert(!!scrumSkill, 'Scrum exists as canonical skill in SQLite');
+  const scrumSkill: any = await db.prepare('SELECT * FROM skills WHERE name = ?').get('Scrum');
+  assert(!!scrumSkill, 'Scrum exists as canonical skill in PostgreSQL');
 
-  const itilSkill: any = db.prepare('SELECT * FROM skills WHERE name = ?').get('ITIL');
-  assert(!!itilSkill, 'ITIL exists as canonical skill in SQLite');
+  const itilSkill: any = await db.prepare('SELECT * FROM skills WHERE name = ?').get('ITIL');
+  assert(!!itilSkill, 'ITIL exists as canonical skill in PostgreSQL');
 
-  const iamSkill: any = db.prepare('SELECT * FROM skills WHERE name = ?').get('IAM');
-  assert(!!iamSkill, 'IAM exists as canonical skill in SQLite');
+  const iamSkill: any = await db.prepare('SELECT * FROM skills WHERE name = ?').get('IAM');
+  assert(!!iamSkill, 'IAM exists as canonical skill in PostgreSQL');
 
-  const cloudSecSkill: any = db.prepare('SELECT * FROM skills WHERE name = ?').get('Cloud Security');
-  assert(!!cloudSecSkill, 'Cloud Security exists as canonical skill in SQLite');
+  const cloudSecSkill: any = await db.prepare('SELECT * FROM skills WHERE name = ?').get('Cloud Security');
+  assert(!!cloudSecSkill, 'Cloud Security exists as canonical skill in PostgreSQL');
 
-  const prodSkill: any = db.prepare('SELECT * FROM skills WHERE name = ?').get('Product Management');
-  assert(!!prodSkill, 'Product Management exists as canonical skill in SQLite');
+  const prodSkill: any = await db.prepare('SELECT * FROM skills WHERE name = ?').get('Product Management');
+  assert(!!prodSkill, 'Product Management exists as canonical skill in PostgreSQL');
 
   // Duplicate prevention check
-  const duplicateCheck = db.prepare(`
-    SELECT name, count(*) as c FROM skills GROUP BY lower(name) HAVING count(*) > 1
+  const duplicateCheck = await db.prepare(`
+    SELECT lower(name) as name, count(*) as c FROM skills GROUP BY lower(name) HAVING count(*) > 1
   `).all();
-  assert(duplicateCheck.length === 0, 'No duplicate canonical skill names exist in SQLite');
+  assert(duplicateCheck.length === 0, 'No duplicate canonical skill names exist in PostgreSQL');
 
   // Verify preservation of existing skill IDs (e.g. JavaScript UUID)
-  const originalJs: any = db.prepare('SELECT * FROM skills WHERE name = ?').get('JavaScript');
+  const originalJs: any = await db.prepare('SELECT * FROM skills WHERE name = ?').get('JavaScript');
   assert(!!originalJs && originalJs.id === '62a54d45-6aa7-4ed3-bd26-5c0d54dc474a', 'Existing canonical skill JavaScript preserves its UUID');
 
   // Verify user_skills associations are preserved
-  const userSkillCount: any = db.prepare('SELECT count(*) as count FROM user_skills').get();
-  assert(userSkillCount.count > 0, 'Existing user_skills associations remain intact in SQLite');
+  const userSkillCount: any = await db.prepare('SELECT count(*) as count FROM user_skills').get();
+  assert(parseInt(userSkillCount.count, 10) > 0, 'Existing user_skills associations remain intact in PostgreSQL');
 
   // -------------------------------------------------------------------------------------------------
   // 2. Normalization & Alias Mapping
@@ -278,6 +278,8 @@ async function runQualityImprovementSuite() {
   console.log(`\n========================================================================================`);
   console.log(`🎉 ALL ${passedTests}/${totalTests} QUALITY IMPROVEMENT REGRESSION TESTS PASSED!`);
   console.log(`========================================================================================\n`);
+
+  await db.close();
 }
 
 runQualityImprovementSuite().catch((err) => {

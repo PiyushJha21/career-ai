@@ -9,7 +9,11 @@ async function main() {
   console.log('🌱 Seeding database...');
 
   // Load datasets
-  const datasetDir = path.join(__dirname, '../src/dataset');
+  const datasetDir = fs.existsSync(path.join(__dirname, '../../dataset'))
+    ? path.join(__dirname, '../../dataset')
+    : fs.existsSync(path.join(__dirname, '../dataset'))
+    ? path.join(__dirname, '../dataset')
+    : path.join(__dirname, '../src/dataset');
   const skillsData = JSON.parse(fs.readFileSync(path.join(datasetDir, 'skills.json'), 'utf-8'));
   const relationshipsData = JSON.parse(fs.readFileSync(path.join(datasetDir, 'skill_relationships.json'), 'utf-8'));
   const careersData = JSON.parse(fs.readFileSync(path.join(datasetDir, 'careers.json'), 'utf-8'));

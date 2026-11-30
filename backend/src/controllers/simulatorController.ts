@@ -14,7 +14,7 @@ export async function analyzeWhatIf(req: AuthRequest, res: Response) {
       return res.status(400).json({ error: 'Please select at least one skill to simulate' });
     }
 
-    const result = runWhatIfSimulation({
+    const result = await runWhatIfSimulation({
       userId,
       simulatedSkillNames,
       targetCareerId,
@@ -32,7 +32,7 @@ export async function getSimulationHistory(req: AuthRequest, res: Response) {
     const userId = req.user?.userId;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    const simulations: any[] = db.prepare(`
+    const simulations: any[] = await db.prepare(`
       SELECT s.*, c.name as target_career_name, j.title as target_job_title
       FROM what_if_simulations s
       LEFT JOIN careers c ON s.target_career_id = c.id
@@ -42,20 +42,22 @@ export async function getSimulationHistory(req: AuthRequest, res: Response) {
       LIMIT 10
     `).all(userId);
 
-    const formatted = simulations.map((sim) => {
-      const skills: any[] = db.prepare(`
-        SELECT sk.name, sk.category
-        FROM what_if_skills ws
-        JOIN skills sk ON ws.skill_id = sk.id
-        WHERE ws.simulation_id = ?
-      `).all(sim.id);
+    const formatted = await Promise.all(
+      simulations.map(async (sim) => {
+        const skills: any[] = await db.prepare(`
+          SELECT sk.name, sk.category
+          FROM what_if_skills ws
+          JOIN skills sk ON ws.skill_id = sk.id
+          WHERE ws.simulation_id = ?
+        `).all(sim.id);
 
-      return {
-        ...sim,
-        unlockedCareers: JSON.parse(sim.unlocked_careers || '[]'),
-        skills,
-      };
-    });
+        return {
+          ...sim,
+          unlockedCareers: typeof sim.unlocked_careers === 'string' ? JSON.parse(sim.unlocked_careers || '[]') : (sim.unlocked_careers || []),
+          skills,
+        };
+      })
+    );
 
     return res.json({ simulations: formatted });
   } catch (error: any) {

@@ -1,0 +1,57 @@
+services:
+  # ============================================================================
+  # 1. PostgreSQL Managed Database
+  # ============================================================================
+  - type: postgres
+    name: career-ai-db
+    plan: free
+    region: oregon # or ohio / frankfurt / singapore
+    databaseName: career_ai
+    user: career_ai_user
+    ipAllowList: [] # empty allows internal connections from Render services
+
+  # ============================================================================
+  # 2. Node.js + Express Backend Web Service
+  # ============================================================================
+  - type: web
+    name: career-ai-backend
+    env: node
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: career-ai-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: "*" # Set to your frontend Render URL once created, e.g. https://career-ai-frontend.onrender.com
+
+  # ============================================================================
+  # 3. Next.js Frontend Web Service
+  # ============================================================================
+  - type: web
+    name: career-ai-frontend
+    env: node
+    plan: free
+    region: oregon
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        # Point to the public Render URL of career-ai-backend with /api suffix
+        value: https://career-ai-backend.onrender.com/api

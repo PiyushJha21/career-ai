@@ -26,13 +26,32 @@ export default function LandingPage() {
   const router = useRouter();
   const { user, demoLogin, isAuthenticated } = useAuth();
   const [isDemoLoading, setIsDemoLoading] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
+
+  // Redirect already-authenticated users to dashboard
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.push('/dashboard');
+    }
+  }, [isAuthenticated, router]);
 
   const handleDemoLogin = async () => {
+    if (isDemoLoading) return; // Prevent duplicate requests
+    setDemoError(null);
     try {
       setIsDemoLoading(true);
       await demoLogin('/dashboard');
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      const msg =
+        err?.status === 503
+          ? 'The database is temporarily unavailable. Please try again in a moment.'
+          : err?.status === 404
+          ? 'Demo account not found. Please contact the administrator.'
+          : err?.message?.includes('fetch') || err?.status === 0
+          ? 'Cannot reach the server. Please check your connection.'
+          : 'Demo login failed. Please try again.';
+      setDemoError(msg);
+      console.error('[DemoLogin] Error:', err);
     } finally {
       setIsDemoLoading(false);
     }
@@ -125,10 +144,10 @@ export default function LandingPage() {
             <button
               onClick={handleDemoLogin}
               disabled={isDemoLoading}
-              className="px-4 py-2 rounded-xl bg-card hover:bg-muted border border-border text-foreground text-xs font-semibold transition-all flex items-center gap-1.5 shadow-xs"
+              className="px-4 py-2 rounded-xl bg-card hover:bg-muted border border-border text-foreground text-xs font-semibold transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-              <span>{isDemoLoading ? 'Loading Demo...' : '1-Click Demo Login'}</span>
+              <span>{isDemoLoading ? 'Authenticating...' : '1-Click Demo Login'}</span>
             </button>
             <Link
               href={user ? '/dashboard' : '/login'}
@@ -160,13 +179,27 @@ export default function LandingPage() {
           </p>
 
           <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
+            {/* Demo Error Banner */}
+            {demoError && (
+              <div className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-500/40 text-red-700 dark:text-red-300 text-xs font-medium">
+                <span className="shrink-0">⚠️</span>
+                <span>{demoError}</span>
+                <button
+                  onClick={() => setDemoError(null)}
+                  className="ml-auto text-red-500 hover:text-red-700 dark:hover:text-red-200 text-base leading-none"
+                  aria-label="Dismiss error"
+                >
+                  ×
+                </button>
+              </div>
+            )}
             <button
               onClick={handleDemoLogin}
               disabled={isDemoLoading}
-              className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:scale-105 transition-all text-white text-sm font-bold shadow-xl shadow-indigo-600/30 flex items-center gap-2"
+              className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:scale-105 transition-all text-white text-sm font-bold shadow-xl shadow-indigo-600/30 flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100"
             >
               <Zap className="w-4 h-4 fill-white" />
-              <span>Explore Demo Profile (Piyush Kumar Jha)</span>
+              <span>{isDemoLoading ? 'Authenticating...' : 'Explore Demo Profile (Piyush Kumar Jha)'}</span>
             </button>
             <Link
               href="/simulator"

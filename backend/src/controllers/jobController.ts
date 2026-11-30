@@ -40,7 +40,7 @@ export async function analyzeJobDescription(req: AuthRequest, res: Response) {
 
     const userId = req.user?.userId;
     if (userId) {
-      const userSkills: any[] = db.prepare(`
+      const userSkills: any[] = await db.prepare(`
         SELECT s.name, s.category, us.proficiency, us.confidence, us.evidence_source
         FROM user_skills us
         JOIN skills s ON us.skill_id = s.id
@@ -55,7 +55,7 @@ export async function analyzeJobDescription(req: AuthRequest, res: Response) {
       }));
 
       // Look up candidate's latest resume text for neural semantic embedding comparison
-      const latestResume: any = db.prepare('SELECT extracted_text FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
+      const latestResume: any = await db.prepare('SELECT extracted_text FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
       const userResumeText = latestResume?.extracted_text || '';
 
       matchResult = await matchSkillProfileAsync(userSkills, targetSkills, userResumeText, description);
@@ -85,21 +85,21 @@ export async function analyzeJobDescription(req: AuthRequest, res: Response) {
 export async function getAllJobs(req: AuthRequest, res: Response) {
   try {
     const userId = req.user?.userId;
-    const jobs: any[] = db.prepare('SELECT * FROM jobs ORDER BY created_at DESC').all();
+    const jobs: any[] = await db.prepare('SELECT * FROM jobs ORDER BY created_at DESC').all();
 
     let userSkills: any[] = [];
     let userEmbedding: number[] | null = null;
     let userResumeText: string | undefined = undefined;
 
     if (userId) {
-      userSkills = db.prepare(`
+      userSkills = await db.prepare(`
         SELECT s.name, s.category, us.proficiency, us.confidence, us.evidence_source
         FROM user_skills us
         JOIN skills s ON us.skill_id = s.id
         WHERE us.user_id = ?
       `).all(userId);
 
-      const latestResume: any = db.prepare('SELECT id, extracted_text FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
+      const latestResume: any = await db.prepare('SELECT id, extracted_text FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
       if (latestResume) {
         userResumeText = latestResume.extracted_text;
         userEmbedding = await getOrComputeResumeEmbedding(latestResume.id, latestResume.extracted_text);
@@ -108,7 +108,7 @@ export async function getAllJobs(req: AuthRequest, res: Response) {
 
     const formattedJobs = await Promise.all(
       jobs.map(async (job) => {
-        const jSkills: any[] = db.prepare(`
+        const jSkills: any[] = await db.prepare(`
           SELECT s.name, s.category, js.required, js.importance_weight
           FROM job_skills js
           JOIN skills s ON js.skill_id = s.id
@@ -118,7 +118,7 @@ export async function getAllJobs(req: AuthRequest, res: Response) {
         const targetSkills = jSkills.map((js) => ({
           name: js.name,
           category: js.category,
-          required: js.required === 1,
+          required: js.required === 1 || Boolean(js.required),
           importanceWeight: js.importance_weight,
         }));
 
@@ -172,8 +172,8 @@ export async function getAllJobs(req: AuthRequest, res: Response) {
           domain: job.domain,
           salaryRange: job.salary_range,
           skills: {
-            required: jSkills.filter((s) => s.required === 1).map((s) => s.name),
-            preferred: jSkills.filter((s) => s.required === 0).map((s) => s.name),
+            required: jSkills.filter((s) => s.required === 1 || Boolean(s.required)).map((s) => s.name),
+            preferred: jSkills.filter((s) => s.required === 0 || !s.required).map((s) => s.name),
           },
           compatibilityScore,
           matchedCount,
@@ -196,13 +196,13 @@ export async function getAllJobs(req: AuthRequest, res: Response) {
 export async function getJobById(req: AuthRequest, res: Response) {
   try {
     const { id } = req.params;
-    const job: any = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
+    const job: any = await db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
 
     if (!job) {
       return res.status(404).json({ error: 'Job not found' });
     }
 
-    const jSkills: any[] = db.prepare(`
+    const jSkills: any[] = await db.prepare(`
       SELECT s.id, s.name, s.category, s.difficulty, js.required, js.importance_weight
       FROM job_skills js
       JOIN skills s ON js.skill_id = s.id
@@ -214,7 +214,7 @@ export async function getJobById(req: AuthRequest, res: Response) {
     let explanation = null;
 
     if (userId) {
-      const userSkills: any[] = db.prepare(`
+      const userSkills: any[] = await db.prepare(`
         SELECT s.name, s.category, us.proficiency, us.confidence, us.evidence_source
         FROM user_skills us
         JOIN skills s ON us.skill_id = s.id
@@ -224,14 +224,14 @@ export async function getJobById(req: AuthRequest, res: Response) {
       const targetSkills = jSkills.map((js) => ({
         name: js.name,
         category: js.category,
-        required: js.required === 1,
+        required: js.required === 1 || Boolean(js.required),
         importanceWeight: js.importance_weight,
       }));
 
       let simScore: number | undefined = undefined;
       let semMethod: 'all-MiniLM-L6-v2' | 'tf-idf-fallback' | 'none' = 'none';
 
-      const latestResume: any = db.prepare('SELECT id, extracted_text FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
+      const latestResume: any = await db.prepare('SELECT id, extracted_text FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
       if (latestResume && job.description) {
         const [uVec, jVec] = await Promise.all([
           getOrComputeResumeEmbedding(latestResume.id, latestResume.extracted_text),

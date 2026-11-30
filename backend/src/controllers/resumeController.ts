@@ -21,7 +21,7 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
         const parsed = parseResumeText(rawText);
 
         const resumeId = crypto.randomUUID();
-        db.prepare(`
+        await db.prepare(`
           INSERT INTO resumes (id, user_id, file_name, file_size, mime_type, extracted_text, parsed_data)
           VALUES (?, ?, ?, ?, ?, ?, ?)
         `).run(
@@ -34,7 +34,7 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
           JSON.stringify(parsed.structured)
         );
 
-        // Precompute and cache embedding in SQLite before returning to prevent race conditions
+        // Precompute and cache embedding in PostgreSQL before returning to prevent race conditions
         await getOrComputeResumeEmbedding(resumeId, rawText).catch((err) => {
           console.warn('Resume embedding generation warning:', err?.message);
         });
@@ -44,12 +44,41 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
           INSERT INTO user_skills (id, user_id, skill_id, proficiency, confidence, evidence_source)
           VALUES (?, ?, ?, ?, ?, 'resume')
           ON CONFLICT(user_id, skill_id) DO UPDATE SET
-            confidence = MAX(confidence, excluded.confidence),
+            confidence = GREATEST(user_skills.confidence, excluded.confidence),
             evidence_source = 'resume'
         `);
 
         for (const item of parsed.extractedSkills) {
-          insertUserSkill.run(crypto.randomUUID(), userId, item.skill.id, 4, item.confidence);
+          // Resolve skill_id from database if item.skill.id is missing or doesn't match a UUID
+          let resolvedSkillId = item.skill.id;
+          const found: any = await db.prepare('SELECT id FROM skills WHERE id = ? OR LOWER(name) = LOWER(?)').get(resolvedSkillId, item.skill.name);
+          if (found) {
+            resolvedSkillId = found.id;
+            await insertUserSkill.run(crypto.randomUUID(), userId, resolvedSkillId, 4, item.confidence);
+          }
+        }
+
+        // Auto-save extracted education to educations table
+        if (parsed.structured?.education && Array.isArray(parsed.structured.education) && parsed.structured.education.length > 0) {
+          await db.prepare('DELETE FROM educations WHERE user_id = ?').run(userId);
+          const insertEdu = db.prepare(`
+            INSERT INTO educations (id, user_id, institution, degree, field, start_year, end_year, grade)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          for (const edu of parsed.structured.education) {
+            if (edu.institution && typeof edu.institution === 'string' && edu.institution.trim()) {
+              await insertEdu.run(
+                crypto.randomUUID(),
+                userId,
+                edu.institution.trim(),
+                edu.degree || 'Bachelor of Technology (B.Tech)',
+                edu.field || 'Computer Science & Engineering',
+                null,
+                null,
+                null
+              );
+            }
+          }
         }
 
         return res.json({
@@ -67,7 +96,7 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
     const parsed = parseResumeText(rawText);
 
     const resumeId = crypto.randomUUID();
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO resumes (id, user_id, file_name, file_size, mime_type, extracted_text, parsed_data)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(
@@ -80,7 +109,7 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
       JSON.stringify(parsed.structured)
     );
 
-    // Precompute and cache embedding in SQLite before returning to prevent race conditions
+    // Precompute and cache embedding in PostgreSQL before returning to prevent race conditions
     await getOrComputeResumeEmbedding(resumeId, rawText).catch((err) => {
       console.warn('Resume embedding generation warning:', err?.message);
     });
@@ -90,12 +119,40 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
       INSERT INTO user_skills (id, user_id, skill_id, proficiency, confidence, evidence_source)
       VALUES (?, ?, ?, ?, ?, 'resume')
       ON CONFLICT(user_id, skill_id) DO UPDATE SET
-        confidence = MAX(confidence, excluded.confidence),
+        confidence = GREATEST(user_skills.confidence, excluded.confidence),
         evidence_source = 'resume'
     `);
 
     for (const item of parsed.extractedSkills) {
-      insertUserSkill.run(crypto.randomUUID(), userId, item.skill.id, 4, item.confidence);
+      let resolvedSkillId = item.skill.id;
+      const found: any = await db.prepare('SELECT id FROM skills WHERE id = ? OR LOWER(name) = LOWER(?)').get(resolvedSkillId, item.skill.name);
+      if (found) {
+        resolvedSkillId = found.id;
+        await insertUserSkill.run(crypto.randomUUID(), userId, resolvedSkillId, 4, item.confidence);
+      }
+    }
+
+    // Auto-save extracted education to educations table
+    if (parsed.structured?.education && Array.isArray(parsed.structured.education) && parsed.structured.education.length > 0) {
+      await db.prepare('DELETE FROM educations WHERE user_id = ?').run(userId);
+      const insertEdu = db.prepare(`
+        INSERT INTO educations (id, user_id, institution, degree, field, start_year, end_year, grade)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const edu of parsed.structured.education) {
+        if (edu.institution && typeof edu.institution === 'string' && edu.institution.trim()) {
+          await insertEdu.run(
+            crypto.randomUUID(),
+            userId,
+            edu.institution.trim(),
+            edu.degree || 'Bachelor of Technology (B.Tech)',
+            edu.field || 'Computer Science & Engineering',
+            null,
+            null,
+            null
+          );
+        }
+      }
     }
 
     return res.json({
@@ -118,7 +175,7 @@ export async function uploadAndParseResume(req: AuthRequest, res: Response) {
 export async function getLatestResume(req: AuthRequest, res: Response) {
   try {
     const userId = req.user?.userId;
-    const resume: any = db.prepare(`
+    const resume: any = await db.prepare(`
       SELECT id, file_name, file_size, mime_type, extracted_text, parsed_data, created_at
       FROM resumes
       WHERE user_id = ?

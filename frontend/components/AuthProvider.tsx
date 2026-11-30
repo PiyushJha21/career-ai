@@ -104,9 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await authApi.demoLogin();
       setToken(res.token);
       setUser(res.user);
-      if (returnUrl) {
-        router.push(returnUrl);
-      }
+      router.push(returnUrl || '/dashboard');
     } finally {
       setIsLoading(false);
     }

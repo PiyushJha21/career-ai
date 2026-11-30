@@ -213,18 +213,35 @@ export function parseResumeText(rawText: string): ParsedResumeData {
   const educationList: { institution: string; degree: string; field?: string; year?: string }[] = [];
   const eduLines = sections.educationText.split('\n').filter(Boolean);
   for (const el of eduLines) {
+    const trimmed = el.trim();
     if (
-      el.toLowerCase().includes('bachelor') ||
-      el.toLowerCase().includes('b.tech') ||
-      el.toLowerCase().includes('master') ||
-      el.toLowerCase().includes('university') ||
-      el.toLowerCase().includes('college') ||
-      el.toLowerCase().includes('institute')
+      trimmed.toLowerCase().includes('bachelor') ||
+      trimmed.toLowerCase().includes('b.tech') ||
+      trimmed.toLowerCase().includes('master') ||
+      trimmed.toLowerCase().includes('university') ||
+      trimmed.toLowerCase().includes('college') ||
+      trimmed.toLowerCase().includes('institute')
     ) {
+      let inst = trimmed;
+      let deg = trimmed.includes('B.') || trimmed.includes('Bachelor') ? 'Bachelor of Technology (B.Tech)' : 'Degree / Diploma';
+      const fld = 'Computer Science & Engineering';
+
+      if (trimmed.includes('|')) {
+        const parts = trimmed.split('|').map((p) => p.trim());
+        const instPart = parts.find((p) =>
+          /university|college|institute|polytechnic|academy|school/i.test(p)
+        );
+        if (instPart) inst = instPart;
+        const degPart = parts.find((p) =>
+          /bachelor|b\.tech|b\.e|master|m\.tech|phd|diploma|degree/i.test(p)
+        );
+        if (degPart) deg = degPart;
+      }
+
       educationList.push({
-        institution: el,
-        degree: el.includes('B.') || el.includes('Bachelor') ? 'Bachelor of Technology (B.Tech)' : 'Degree / Diploma',
-        field: 'Computer Science & Engineering',
+        institution: inst,
+        degree: deg,
+        field: fld,
       });
     }
   }

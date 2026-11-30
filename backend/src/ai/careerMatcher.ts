@@ -19,9 +19,9 @@ export interface CareerRecommendation {
  * Evaluates user's skill profile against all career tracks using weighted vector matching
  * and prerequisite dependency graph intelligence.
  */
-export function getCareerRecommendations(userId: string): CareerRecommendation[] {
+export async function getCareerRecommendations(userId: string): Promise<CareerRecommendation[]> {
   // 1. Fetch user skills
-  const userSkills: any[] = db.prepare(`
+  const userSkills: any[] = await db.prepare(`
     SELECT s.name, s.category, us.proficiency, us.confidence, us.evidence_source
     FROM user_skills us
     JOIN skills s ON us.skill_id = s.id
@@ -39,15 +39,15 @@ export function getCareerRecommendations(userId: string): CareerRecommendation[]
   const userSkillNames = new Set(userSkills.map((s) => s.name.toLowerCase()));
 
   // Check project count & GitHub evidence
-  const projectCount = (db.prepare('SELECT COUNT(*) as count FROM projects WHERE user_id = ?').get(userId) as any)?.count || 0;
-  const ghProfile = db.prepare('SELECT id FROM github_profiles WHERE user_id = ?').get(userId);
+  const projectCount = ((await db.prepare('SELECT COUNT(*) as count FROM projects WHERE user_id = ?').get(userId)) as any)?.count || 0;
+  const ghProfile = await db.prepare('SELECT id FROM github_profiles WHERE user_id = ?').get(userId);
 
   // 2. Fetch all careers
-  const careers: any[] = db.prepare('SELECT id, name, description, average_salary, domain FROM careers').all();
+  const careers: any[] = await db.prepare('SELECT id, name, description, average_salary, domain FROM careers').all();
   const recommendations: CareerRecommendation[] = [];
 
   for (const c of careers) {
-    const careerSkills: any[] = db.prepare(`
+    const careerSkills: any[] = await db.prepare(`
       SELECT s.name, s.category, cs.required, cs.importance_weight
       FROM career_skills cs
       JOIN skills s ON cs.skill_id = s.id
@@ -57,7 +57,7 @@ export function getCareerRecommendations(userId: string): CareerRecommendation[]
     const targetSkills = careerSkills.map((cs) => ({
       name: cs.name,
       category: cs.category,
-      required: cs.required === 1,
+      required: cs.required === 1 || Boolean(cs.required),
       importanceWeight: cs.importance_weight,
     }));
 

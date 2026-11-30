@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import Database from 'better-sqlite3';
+import { db } from '../db/database';
 
 const BASE_URL = 'http://localhost:5001';
 
@@ -218,12 +218,11 @@ async function runApiVerification() {
     console.log('     ✅ TF-IDF fallback gracefully executes with standard 75/25 weighting');
 
   } finally {
-    // Clean up test user from SQLite
+    // Clean up test user from PostgreSQL
     console.log('\n8️⃣ Cleaning up test records from database...');
-    const db = new Database('dev.db');
-    db.prepare('DELETE FROM user_skills WHERE user_id = ?').run(userId);
-    db.prepare('DELETE FROM resumes WHERE user_id = ?').run(userId);
-    db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+    await db.prepare('DELETE FROM user_skills WHERE user_id = ?').run(userId);
+    await db.prepare('DELETE FROM resumes WHERE user_id = ?').run(userId);
+    await db.prepare('DELETE FROM users WHERE id = ?').run(userId);
     console.log('   ✅ Test user and temporary records cleanly removed');
   }
 

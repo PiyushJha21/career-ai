@@ -118,7 +118,7 @@ export default function AuthGuard({
             <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
             <div>
               <div className="font-bold text-foreground">Real Database Profile</div>
-              <div className="text-[11px] text-muted-foreground">Pre-seeded with 12 verified skills, DTU education, and projects.</div>
+              <div className="text-[11px] text-muted-foreground">Pre-seeded with 12 verified skills, verified education, and projects.</div>
             </div>
           </div>
 

@@ -144,8 +144,8 @@ export async function getOrComputeJobEmbedding(jobId: string, description: strin
   try {
     const textHash = crypto.createHash('sha256').update(description.trim()).digest('hex');
 
-    // Check SQLite cache and verify text has not changed
-    const existing: any = db.prepare('SELECT embedding, text_hash FROM job_embeddings WHERE job_id = ?').get(jobId);
+    // Check PostgreSQL cache and verify text has not changed
+    const existing: any = await db.prepare('SELECT embedding, text_hash FROM job_embeddings WHERE job_id = ?').get(jobId);
     if (existing?.embedding && existing.text_hash === textHash) {
       try {
         return JSON.parse(existing.embedding);
@@ -156,7 +156,7 @@ export async function getOrComputeJobEmbedding(jobId: string, description: strin
 
     const vector = await generateDenseEmbedding(description);
     if (vector) {
-      db.prepare(`
+      await db.prepare(`
         INSERT INTO job_embeddings (job_id, embedding, model_name, text_hash)
         VALUES (?, ?, 'all-MiniLM-L6-v2', ?)
         ON CONFLICT(job_id) DO UPDATE SET
@@ -183,8 +183,8 @@ export async function getOrComputeResumeEmbedding(resumeId: string, extractedTex
   try {
     const textHash = crypto.createHash('sha256').update(extractedText.trim()).digest('hex');
 
-    // Check SQLite cache and verify text has not changed
-    const existing: any = db.prepare('SELECT embedding, text_hash FROM resume_embeddings WHERE resume_id = ?').get(resumeId);
+    // Check PostgreSQL cache and verify text has not changed
+    const existing: any = await db.prepare('SELECT embedding, text_hash FROM resume_embeddings WHERE resume_id = ?').get(resumeId);
     if (existing?.embedding && existing.text_hash === textHash) {
       try {
         return JSON.parse(existing.embedding);
@@ -195,7 +195,7 @@ export async function getOrComputeResumeEmbedding(resumeId: string, extractedTex
 
     const vector = await generateDenseEmbedding(extractedText);
     if (vector) {
-      db.prepare(`
+      await db.prepare(`
         INSERT INTO resume_embeddings (resume_id, embedding, model_name, text_hash)
         VALUES (?, ?, 'all-MiniLM-L6-v2', ?)
         ON CONFLICT(resume_id) DO UPDATE SET

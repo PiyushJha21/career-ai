@@ -27,9 +27,9 @@ export interface SkillGraphData {
 /**
  * Returns full Skill Knowledge Graph with user's acquired status annotated
  */
-export function getSkillKnowledgeGraph(userId?: string): SkillGraphData {
-  const skills: any[] = db.prepare('SELECT id, name, category, difficulty, description FROM skills').all();
-  const rels: any[] = db.prepare(`
+export async function getSkillKnowledgeGraph(userId?: string): Promise<SkillGraphData> {
+  const skills: any[] = await db.prepare('SELECT id, name, category, difficulty, description FROM skills').all();
+  const rels: any[] = await db.prepare(`
     SELECT sr.id, s1.name as source, s2.name as target, sr.relationship_type as relationship, sr.strength
     FROM skill_relationships sr
     JOIN skills s1 ON sr.source_skill_id = s1.id
@@ -38,7 +38,7 @@ export function getSkillKnowledgeGraph(userId?: string): SkillGraphData {
 
   const userSkillMap = new Map<string, { proficiency: number; confidence: number }>();
   if (userId) {
-    const userSkills: any[] = db.prepare(`
+    const userSkills: any[] = await db.prepare(`
       SELECT s.name, us.proficiency, us.confidence
       FROM user_skills us
       JOIN skills s ON us.skill_id = s.id
@@ -75,8 +75,8 @@ export function getSkillKnowledgeGraph(userId?: string): SkillGraphData {
 /**
  * Finds direct prerequisites for a given skill
  */
-export function getSkillPrerequisites(skillName: string): string[] {
-  const rows: any[] = db.prepare(`
+export async function getSkillPrerequisites(skillName: string): Promise<string[]> {
+  const rows: any[] = await db.prepare(`
     SELECT s1.name as prereq
     FROM skill_relationships sr
     JOIN skills s1 ON sr.source_skill_id = s1.id
@@ -90,8 +90,8 @@ export function getSkillPrerequisites(skillName: string): string[] {
 /**
  * Topologically sorts missing skills so prerequisites come first in learning roadmaps
  */
-export function sortSkillsByPrerequisites(skillNames: string[]): string[] {
-  const { edges } = getSkillKnowledgeGraph();
+export async function sortSkillsByPrerequisites(skillNames: string[]): Promise<string[]> {
+  const { edges } = await getSkillKnowledgeGraph();
   const targetSet = new Set(skillNames);
   const prereqMap = new Map<string, Set<string>>();
 
