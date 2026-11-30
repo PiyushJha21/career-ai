@@ -345,7 +345,7 @@ export async function matchSkillProfileAsync(
 
   if (contextTextUser && contextTextTarget) {
     try {
-      const { computeSemanticOrTfIdfSimilarity } = await import('./embeddingService');
+      const { computeSemanticOrTfIdfSimilarity } = await import('./embeddingService.js');
       const res = await computeSemanticOrTfIdfSimilarity(contextTextUser, contextTextTarget);
       sim = res.similarity;
       method = res.method;

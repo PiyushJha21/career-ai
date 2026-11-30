@@ -55,7 +55,7 @@ app.get('/api/health', healthHandler);
 // Database health check
 app.get('/api/health/db', async (req: Request, res: Response) => {
   try {
-    const { pool } = await import('./db/database');
+    const { pool } = await import('./db/database.js');
     const client = await pool.connect();
     const result = await client.query('SELECT current_database(), version()');
     client.release();
