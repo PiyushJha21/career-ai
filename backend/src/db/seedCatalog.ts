@@ -63,6 +63,10 @@ export function getCareersDatasetPath(): string | null {
   return getDatasetFilePath('careers.json');
 }
 
+export function getSkillRelationshipsDatasetPath(): string | null {
+  return getDatasetFilePath('skill_relationships.json');
+}
+
 /**
  * Safely and idempotently seeds the PostgreSQL `jobs` and `job_skills` catalog
  * from dataset/jobs.json when the `jobs` table is empty.
@@ -289,5 +293,103 @@ export async function ensureCareersCatalogSeeded(): Promise<{
       );
     }
     return { seeded, existing: existingCount, relationshipsAdded };
+  });
+}
+
+interface SeedRelationshipRecord {
+  source: string;
+  target: string;
+  relationship: string;
+  strength?: number;
+}
+
+/**
+ * Safely and idempotently seeds or repairs PostgreSQL `skill_relationships`
+ * from dataset/skill_relationships.json.
+ * - Uses a PostgreSQL transaction and transaction-level advisory lock.
+ * - Preserves existing skills, relationships, and user data.
+ * - Inserts missing relationships via ON CONFLICT DO NOTHING.
+ */
+export async function ensureSkillRelationshipsSeeded(): Promise<{
+  seeded: number;
+  existing: number;
+}> {
+  const datasetPath = getSkillRelationshipsDatasetPath();
+  if (!datasetPath) {
+    console.warn('⚠️ Could not locate dataset/skill_relationships.json to seed PostgreSQL skill_relationships.');
+    return { seeded: 0, existing: 0 };
+  }
+
+  return db.transaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(782348237)');
+
+    const countRes = await client.query('SELECT COUNT(*) AS count FROM skill_relationships');
+    const existingCount = parseInt(countRes.rows[0]?.count || '0', 10);
+
+    const raw = fs.readFileSync(datasetPath, 'utf-8');
+    const relsData: SeedRelationshipRecord[] = JSON.parse(raw);
+
+    const skillsRes = await client.query('SELECT id, name FROM skills');
+    const skillMap = new Map<string, string>();
+    for (const row of skillsRes.rows) {
+      skillMap.set(String(row.name).toLowerCase().trim(), row.id);
+    }
+
+    const resolveOrCreateSkillId = async (rawSkillName: string): Promise<string | null> => {
+      const normalizedKey = rawSkillName.toLowerCase().trim();
+      if (!normalizedKey) return null;
+
+      const cached = skillMap.get(normalizedKey);
+      if (cached) return cached;
+
+      await client.query(
+        `INSERT INTO skills (id, name, category, aliases, difficulty)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT ((LOWER(name))) DO NOTHING`,
+        [
+          crypto.randomUUID(),
+          rawSkillName.trim(),
+          'General',
+          JSON.stringify([rawSkillName.trim()]),
+          'Intermediate',
+        ]
+      );
+
+      const recheck = await client.query(
+        'SELECT id FROM skills WHERE LOWER(name) = LOWER($1) LIMIT 1',
+        [rawSkillName.trim()]
+      );
+      const resolvedId = recheck.rows[0]?.id || null;
+      if (resolvedId) {
+        skillMap.set(normalizedKey, resolvedId);
+      }
+      return resolvedId;
+    };
+
+    let seeded = 0;
+    for (const r of relsData) {
+      const sourceId = await resolveOrCreateSkillId(r.source);
+      const targetId = await resolveOrCreateSkillId(r.target);
+      if (!sourceId || !targetId || sourceId === targetId) continue;
+
+      const ins = await client.query(
+        `INSERT INTO skill_relationships (id, source_skill_id, target_skill_id, relationship_type, strength)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (source_skill_id, target_skill_id, relationship_type) DO NOTHING`,
+        [
+          crypto.randomUUID(),
+          sourceId,
+          targetId,
+          r.relationship || 'prerequisite',
+          typeof r.strength === 'number' ? r.strength : 0.8,
+        ]
+      );
+      if (ins.rowCount && ins.rowCount > 0) seeded++;
+    }
+
+    if (seeded > 0) {
+      console.log(`✅ Skill graph sync: ${seeded} relationship(s) added to PostgreSQL.`);
+    }
+    return { seeded, existing: existingCount };
   });
 }

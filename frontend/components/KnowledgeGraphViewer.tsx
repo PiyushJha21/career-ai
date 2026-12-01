@@ -235,15 +235,15 @@ const SKILL_RESOURCES: Record<
   ],
 };
 
-// Logical cluster layout for all ontology categories
+// Logical cluster layout for all ontology categories (spacious virtual canvas to prevent overlap)
 const CATEGORY_LAYOUT: Record<string, { cx: number; cy: number; color: string; label: string }> = {
-  'AI/ML': { cx: 340, cy: 190, color: '#ec4899', label: 'AI & Data Science' },
-  'Programming Language': { cx: 360, cy: 520, color: '#3b82f6', label: 'Programming Languages' },
-  Framework: { cx: 720, cy: 320, color: '#06b6d4', label: 'Frameworks & Libraries' },
-  Database: { cx: 720, cy: 720, color: '#f59e0b', label: 'Databases & Storage' },
-  'Cloud/DevOps': { cx: 1100, cy: 720, color: '#8b5cf6', label: 'Cloud & DevOps' },
-  Concept: { cx: 1100, cy: 190, color: '#a855f7', label: 'Core CS & Architecture' },
-  Tool: { cx: 1120, cy: 450, color: '#64748b', label: 'Developer Tools' },
+  'AI/ML': { cx: 340, cy: 260, color: '#ec4899', label: 'AI & Data Science' },
+  'Programming Language': { cx: 340, cy: 820, color: '#3b82f6', label: 'Programming Languages' },
+  Concept: { cx: 920, cy: 220, color: '#a855f7', label: 'Core CS & Architecture' },
+  Framework: { cx: 920, cy: 620, color: '#06b6d4', label: 'Frameworks & Libraries' },
+  Database: { cx: 920, cy: 1020, color: '#f59e0b', label: 'Databases & Storage' },
+  Tool: { cx: 1500, cy: 360, color: '#64748b', label: 'Developer Tools' },
+  'Cloud/DevOps': { cx: 1500, cy: 860, color: '#8b5cf6', label: 'Cloud & DevOps' },
 };
 
 export default function KnowledgeGraphViewer({
@@ -287,20 +287,21 @@ export default function KnowledgeGraphViewer({
     return ['all', ...Array.from(cats)];
   }, [nodes]);
 
-  // Initial computed cluster positions
+  // Deterministic force-directed + label-collision relaxation layout
   const baseNodePositions = useMemo(() => {
     const positions = new Map<string, { x: number; y: number }>();
     const countsPerCategory: Record<string, number> = {};
+    const orderedNodes = [...nodes].sort((a, b) => a.name.localeCompare(b.name));
 
-    nodes.forEach((node) => {
+    // 1. Seed initial positions in a spacious golden-angle spiral per category cluster
+    orderedNodes.forEach((node) => {
       const cat = node.category || 'Concept';
-      const cluster = CATEGORY_LAYOUT[cat] || { cx: 700, cy: 450 };
+      const cluster = CATEGORY_LAYOUT[cat] || { cx: 920, cy: 620 };
       countsPerCategory[cat] = (countsPerCategory[cat] || 0) + 1;
 
       const index = countsPerCategory[cat];
-      // Golden spiral distribution inside cluster
       const angle = (index * 137.5 * Math.PI) / 180;
-      const radius = 55 + Math.sqrt(index) * 44;
+      const radius = 65 + Math.sqrt(index) * 56;
 
       positions.set(node.name, {
         x: cluster.cx + Math.cos(angle) * radius,
@@ -308,8 +309,72 @@ export default function KnowledgeGraphViewer({
       });
     });
 
+    // 2. Iterative collision relaxation + gentle edge attraction + cluster gravity
+    const minDx = 112;
+    const minDy = 74;
+    for (let iter = 0; iter < 45; iter++) {
+      // Node-node elliptical repulsion to prevent overlapping circles and labels
+      for (let i = 0; i < orderedNodes.length; i++) {
+        const a = orderedNodes[i];
+        const posA = positions.get(a.name)!;
+        for (let j = i + 1; j < orderedNodes.length; j++) {
+          const b = orderedNodes[j];
+          const posB = positions.get(b.name)!;
+
+          let dx = posB.x - posA.x;
+          let dy = posB.y - posA.y;
+          if (dx === 0 && dy === 0) {
+            dx = 1;
+            dy = 0.5;
+          }
+
+          const normX = dx / minDx;
+          const normY = dy / minDy;
+          const distSq = normX * normX + normY * normY;
+          if (distSq < 1) {
+            const dist = Math.sqrt(distSq) || 0.01;
+            const push = (1 - dist) * 0.45;
+            const pushX = (normX / dist) * minDx * push;
+            const pushY = (normY / dist) * minDy * push;
+            posA.x -= pushX;
+            posA.y -= pushY;
+            posB.x += pushX;
+            posB.y += pushY;
+          }
+        }
+      }
+
+      // Edge attraction (keeps connected prerequisite pairs closer within reason)
+      for (const edge of edges) {
+        const src = positions.get(edge.source);
+        const tgt = positions.get(edge.target);
+        if (!src || !tgt) continue;
+        const dx = tgt.x - src.x;
+        const dy = tgt.y - src.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist > 180) {
+          const pull = (dist - 180) * 0.015;
+          const px = (dx / dist) * pull;
+          const py = (dy / dist) * pull;
+          src.x += px;
+          src.y += py;
+          tgt.x -= px;
+          tgt.y -= py;
+        }
+      }
+
+      // Gentle category cluster gravity
+      for (const node of orderedNodes) {
+        const cat = node.category || 'Concept';
+        const cluster = CATEGORY_LAYOUT[cat] || { cx: 920, cy: 620 };
+        const pos = positions.get(node.name)!;
+        pos.x += (cluster.cx - pos.x) * 0.03;
+        pos.y += (cluster.cy - pos.y) * 0.03;
+      }
+    }
+
     return positions;
-  }, [nodes]);
+  }, [nodes, edges]);
 
   // Combined node positions (custom dragged overrides + base)
   const getNodePosition = useCallback(
@@ -450,7 +515,7 @@ export default function KnowledgeGraphViewer({
 
     const scaleX = containerWidth / width;
     const scaleY = containerHeight / height;
-    const newZoom = Math.min(1.4, Math.max(0.4, Math.min(scaleX, scaleY)));
+    const newZoom = Math.min(1.4, Math.max(0.35, Math.min(scaleX, scaleY)));
 
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
@@ -461,6 +526,16 @@ export default function KnowledgeGraphViewer({
       y: containerHeight / 2 - centerY * newZoom,
     });
   }, [filteredNodes, getNodePosition]);
+
+  // Auto-fit graph to viewport on initial load
+  useEffect(() => {
+    if (nodes.length > 0) {
+      const timer = setTimeout(() => {
+        fitGraphToScreen();
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [nodes.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Focus specifically on a chosen node with smooth pan
   const focusOnNode = useCallback(
@@ -840,7 +915,7 @@ export default function KnowledgeGraphViewer({
               return (
                 <g key={cat} transform={`translate(${cfg.cx}, ${cfg.cy})`} opacity={0.35}>
                   <circle
-                    r="150"
+                    r="210"
                     fill="none"
                     stroke={cfg.color}
                     strokeWidth="1"
@@ -848,14 +923,14 @@ export default function KnowledgeGraphViewer({
                     opacity={0.3}
                   />
                   <text
-                    y="-135"
+                    y="-192"
                     textAnchor="middle"
                     fill={cfg.color}
-                    fontSize="11"
+                    fontSize="12"
                     fontWeight="bold"
                     letterSpacing="0.05em"
                     className="uppercase select-none pointer-events-none"
-                    opacity={0.8}
+                    opacity={0.85}
                   >
                     {cfg.label}
                   </text>
@@ -1053,15 +1128,24 @@ export default function KnowledgeGraphViewer({
                     <circle r="3.5" fill="#ffffff" opacity={0.8} />
                   )}
 
-                  {/* Label Text */}
+                  {/* Label Backdrop & Text */}
+                  <rect
+                    x={-(node.name.length * 3.4 + 6)}
+                    y="17"
+                    width={node.name.length * 6.8 + 12}
+                    height="15"
+                    rx="4"
+                    fill="#070a12"
+                    fillOpacity={isSelected ? 0.92 : 0.78}
+                    className="pointer-events-none"
+                  />
                   <text
-                    y="27"
+                    y="28"
                     textAnchor="middle"
                     fill="currentColor"
                     fontSize={isSelected ? '12' : '11'}
                     fontWeight={isSelected ? '800' : '600'}
                     className="select-none pointer-events-none text-white tracking-wide"
-                    filter="drop-shadow(0px 1px 3px rgba(0,0,0,0.95)) drop-shadow(0px 2px 8px rgba(0,0,0,0.8))"
                   >
                     {node.name}
                   </text>

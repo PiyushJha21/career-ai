@@ -12,6 +12,7 @@
     "test:cors": "ts-node src/test/cors.test.ts",
     "test:jobs": "ts-node src/test/jobsCatalog.test.ts",
     "test:careers": "ts-node src/test/careersCatalog.test.ts",
+    "test:graph": "ts-node src/test/skillGraph.test.ts",
     "test:ai": "ts-node src/test/aiEvaluation.ts",
     "test:metrics": "ts-node src/test/evaluationLogic.test.ts",
     "test:regression": "ts-node src/test/hybridRegression.test.ts",
