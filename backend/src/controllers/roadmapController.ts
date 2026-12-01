@@ -2,6 +2,7 @@ import { Response } from 'express';
 import crypto from 'crypto';
 import { AuthRequest } from '../middleware/auth';
 import { generateAdaptiveRoadmap } from '../ai/roadmapGenerator';
+import { getSkillPrerequisites } from '../ai/knowledgeGraph';
 import { db } from '../db/database';
 
 export async function generateRoadmap(req: AuthRequest, res: Response) {
@@ -69,6 +70,17 @@ export async function getActiveRoadmap(req: AuthRequest, res: Response) {
       ORDER BY ri.order_index ASC
     `).all(roadmap.id);
 
+    // If saved roadmap is empty (e.g. legacy empty generation), auto-generate fresh curriculum
+    if (items.length === 0) {
+      const generated = await generateAdaptiveRoadmap(userId, roadmap.target_career_id);
+      return res.json({ roadmap: generated });
+    }
+
+    const userSkills: any[] = await db.prepare(
+      'SELECT skill_id FROM user_skills WHERE user_id = ?'
+    ).all(userId);
+    const userSkillIds = new Set(userSkills.map((us) => us.skill_id));
+
     const formattedSteps = await Promise.all(
       items.map(async (item) => {
         const resources: any[] = await db.prepare(`
@@ -76,6 +88,7 @@ export async function getActiveRoadmap(req: AuthRequest, res: Response) {
           FROM learning_resources
           WHERE skill_id = ?
         `).all(item.skill_id);
+        const prerequisites = await getSkillPrerequisites(item.skill_name);
 
         return {
           id: item.id,
@@ -84,20 +97,25 @@ export async function getActiveRoadmap(req: AuthRequest, res: Response) {
           category: item.category,
           level: item.level,
           status: item.status,
+          isAcquired: userSkillIds.has(item.skill_id),
           estimatedHours: item.estimated_hours,
           reason: item.reason,
           projectIdea: item.project_idea,
+          prerequisites,
           resources,
         };
       })
     );
+
+    const completedCount = formattedSteps.filter((s) => s.status === 'completed').length;
+    const computedProgress = formattedSteps.length > 0 ? Math.round((completedCount / formattedSteps.length) * 100) : 100;
 
     return res.json({
       roadmap: {
         roadmapId: roadmap.id,
         targetCareerId: roadmap.target_career_id,
         targetCareerName: roadmap.target_career_name,
-        overallProgress: roadmap.overall_progress,
+        overallProgress: computedProgress,
         steps: formattedSteps,
       },
     });
@@ -119,22 +137,30 @@ export async function updateRoadmapItemStatus(req: AuthRequest, res: Response) {
       return res.status(400).json({ error: 'Invalid status value' });
     }
 
-    const item: any = await db.prepare('SELECT roadmap_id, skill_id FROM roadmap_items WHERE id = ?').get(itemId);
+    const item: any = await db.prepare(`
+      SELECT ri.roadmap_id, ri.skill_id
+      FROM roadmap_items ri
+      JOIN roadmaps r ON ri.roadmap_id = r.id
+      WHERE ri.id = ? AND r.user_id = ?
+    `).get(itemId, userId);
     if (!item) {
       return res.status(404).json({ error: 'Roadmap item not found' });
     }
 
     await db.prepare('UPDATE roadmap_items SET status = ? WHERE id = ?').run(status, itemId);
 
-    // If marked completed, also add to user_skills
+    // If marked completed, safely add to user_skills without overwriting existing resume/github evidence
     if (status === 'completed') {
       await db.prepare(`
         INSERT INTO user_skills (id, user_id, skill_id, proficiency, confidence, evidence_source)
         VALUES (?, ?, ?, 4, 0.9, 'roadmap')
         ON CONFLICT(user_id, skill_id) DO UPDATE SET
-          proficiency = 4,
-          confidence = 0.9,
-          evidence_source = 'roadmap'
+          proficiency = GREATEST(user_skills.proficiency, EXCLUDED.proficiency),
+          confidence = GREATEST(user_skills.confidence, EXCLUDED.confidence),
+          evidence_source = CASE
+            WHEN user_skills.evidence_source IS NULL OR TRIM(user_skills.evidence_source) = '' THEN 'roadmap'
+            ELSE user_skills.evidence_source
+          END
       `).run(crypto.randomUUID(), userId, item.skill_id);
     }
 
@@ -145,7 +171,13 @@ export async function updateRoadmapItemStatus(req: AuthRequest, res: Response) {
 
     await db.prepare('UPDATE roadmaps SET overall_progress = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(overallProgress, item.roadmap_id);
 
-    return res.json({ message: 'Roadmap item updated', status, overallProgress });
+    return res.json({
+      message: 'Roadmap item updated',
+      status,
+      overallProgress,
+      completedCount,
+      totalCount: allItems.length,
+    });
   } catch (error: any) {
     console.error('Error updating roadmap item status:', error);
     return res.status(500).json({ error: error.message || 'Failed to update roadmap item' });

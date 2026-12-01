@@ -2,7 +2,12 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { initDatabase, pool } from './db/database';
-import { ensureJobsCatalogSeeded, ensureCareersCatalogSeeded, ensureSkillRelationshipsSeeded } from './db/seedCatalog';
+import {
+  ensureJobsCatalogSeeded,
+  ensureCareersCatalogSeeded,
+  ensureSkillRelationshipsSeeded,
+  ensureLearningResourcesSeeded,
+} from './db/seedCatalog';
 import { createCorsOptions } from './middleware/corsConfig';
 import { loadOntologyAsync } from './ai/normalizer';
 import authRoutes from './routes/authRoutes';
@@ -89,6 +94,7 @@ async function startServer() {
     await ensureJobsCatalogSeeded();
     await ensureCareersCatalogSeeded();
     await ensureSkillRelationshipsSeeded();
+    await ensureLearningResourcesSeeded();
 
     app.listen(Number(PORT), HOST, () => {
       console.log(`🚀 AI Career Intelligence Backend running at http://${HOST}:${PORT}`);

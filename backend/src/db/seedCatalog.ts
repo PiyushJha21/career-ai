@@ -67,6 +67,10 @@ export function getSkillRelationshipsDatasetPath(): string | null {
   return getDatasetFilePath('skill_relationships.json');
 }
 
+export function getLearningResourcesDatasetPath(): string | null {
+  return getDatasetFilePath('learning_resources.json');
+}
+
 /**
  * Safely and idempotently seeds the PostgreSQL `jobs` and `job_skills` catalog
  * from dataset/jobs.json when the `jobs` table is empty.
@@ -389,6 +393,78 @@ export async function ensureSkillRelationshipsSeeded(): Promise<{
 
     if (seeded > 0) {
       console.log(`✅ Skill graph sync: ${seeded} relationship(s) added to PostgreSQL.`);
+    }
+    return { seeded, existing: existingCount };
+  });
+}
+
+interface SeedLearningResourceRecord {
+  skill: string;
+  title: string;
+  type: string;
+  url: string;
+  difficulty?: string;
+  estimatedHours?: number;
+}
+
+/**
+ * Safely and idempotently seeds missing curated learning resources from dataset/learning_resources.json.
+ * Never deletes or overwrites existing resources or user data.
+ */
+export async function ensureLearningResourcesSeeded(): Promise<{
+  seeded: number;
+  existing: number;
+}> {
+  const datasetPath = getLearningResourcesDatasetPath();
+  if (!datasetPath) {
+    console.warn('⚠️ Could not locate dataset/learning_resources.json to seed PostgreSQL learning_resources.');
+    return { seeded: 0, existing: 0 };
+  }
+
+  return db.transaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(782348238)');
+
+    const countRes = await client.query('SELECT COUNT(*) AS count FROM learning_resources');
+    const existingCount = parseInt(countRes.rows[0]?.count || '0', 10);
+
+    const raw = fs.readFileSync(datasetPath, 'utf-8');
+    const resourcesData: SeedLearningResourceRecord[] = JSON.parse(raw);
+
+    const skillsRes = await client.query('SELECT id, name FROM skills');
+    const skillMap = new Map<string, string>();
+    for (const row of skillsRes.rows) {
+      skillMap.set(String(row.name).toLowerCase().trim(), row.id);
+    }
+
+    let seeded = 0;
+    for (const r of resourcesData) {
+      const skillId = skillMap.get(r.skill.toLowerCase().trim());
+      if (!skillId) continue;
+
+      const existing = await client.query(
+        'SELECT id FROM learning_resources WHERE skill_id = $1 AND url = $2 AND title = $3 LIMIT 1',
+        [skillId, r.url, r.title]
+      );
+      if (existing.rows.length > 0) continue;
+
+      await client.query(
+        `INSERT INTO learning_resources (id, skill_id, title, type, url, difficulty, estimated_hours)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          crypto.randomUUID(),
+          skillId,
+          r.title,
+          r.type || 'doc',
+          r.url,
+          r.difficulty || 'Beginner',
+          typeof r.estimatedHours === 'number' ? r.estimatedHours : 10,
+        ]
+      );
+      seeded++;
+    }
+
+    if (seeded > 0) {
+      console.log(`✅ Learning resources sync: ${seeded} resource(s) added to PostgreSQL.`);
     }
     return { seeded, existing: existingCount };
   });
