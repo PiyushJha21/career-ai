@@ -15,6 +15,8 @@ import {
   TrendingUp,
   Cpu,
   Layers,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
 import { jobApi } from '@/lib/api';
 import SkillBadge from '@/components/SkillBadge';
@@ -23,6 +25,7 @@ import XAIModal from '@/components/XAIModal';
 export default function JobsPage() {
   const [jobs, setJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [jobsError, setJobsError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDomain, setSelectedDomain] = useState('all');
   const [selectedExp, setSelectedExp] = useState('all');
@@ -31,6 +34,7 @@ export default function JobsPage() {
   const [customTitle, setCustomTitle] = useState('');
   const [customJD, setCustomJD] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [analyzedResult, setAnalyzedResult] = useState<any>(null);
 
   // XAI Modal State
@@ -46,32 +50,37 @@ export default function JobsPage() {
     explanation: null,
   });
 
-  useEffect(() => {
-    async function loadJobs() {
-      try {
-        setLoading(true);
-        const res = await jobApi.getAllJobs();
-        setJobs(res.jobs || []);
-      } catch (err) {
-        console.error('Failed to load jobs:', err);
-      } finally {
-        setLoading(false);
-      }
+  const loadJobs = async () => {
+    try {
+      setLoading(true);
+      setJobsError(null);
+      const res = await jobApi.getAllJobs();
+      setJobs(Array.isArray(res?.jobs) ? res.jobs : []);
+    } catch (err: any) {
+      console.error('Failed to load jobs:', err);
+      setJobsError(err?.message || 'Unable to load job postings from the server.');
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
     loadJobs();
   }, []);
 
   const domains = useMemo(() => {
-    const list = new Set(jobs.map((j) => j.domain));
+    const list = new Set(jobs.map((j) => j.domain).filter(Boolean));
     return ['all', ...Array.from(list)];
   }, [jobs]);
 
   const filteredJobs = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
     return jobs.filter((j) => {
       const matchSearch =
-        j.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        j.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        j.location.toLowerCase().includes(searchTerm.toLowerCase());
+        !query ||
+        (j.title || '').toLowerCase().includes(query) ||
+        (j.company || '').toLowerCase().includes(query) ||
+        (j.location || '').toLowerCase().includes(query);
       const matchDomain = selectedDomain === 'all' || j.domain === selectedDomain;
       const matchExp = selectedExp === 'all' || j.experienceLevel === selectedExp;
       return matchSearch && matchDomain && matchExp;
@@ -83,11 +92,13 @@ export default function JobsPage() {
     if (!customJD.trim()) return;
 
     setAnalyzing(true);
+    setAnalyzeError(null);
     try {
       const res = await jobApi.analyzeJobDescription(customTitle || 'Custom Job Requirement', customJD);
       setAnalyzedResult(res);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setAnalyzeError(err?.message || 'Failed to analyze job description.');
     } finally {
       setAnalyzing(false);
     }
@@ -167,6 +178,13 @@ export default function JobsPage() {
             <Sparkles className="w-3.5 h-3.5" />
             <span>{analyzing ? 'Extracting & Matching...' : 'Analyze Job Requirements'}</span>
           </button>
+
+          {analyzeError && (
+            <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{analyzeError}</span>
+            </div>
+          )}
         </form>
 
         {/* Analyzed Custom Result Drawer */}
@@ -270,72 +288,125 @@ export default function JobsPage() {
       </div>
 
       {/* Job Catalog Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredJobs.map((job) => (
-          <div
-            key={job.id}
-            className="p-5 rounded-2xl glass-panel glass-panel-hover border border-slate-200 dark:border-slate-700/80 dark:bg-slate-900/80 flex flex-col justify-between space-y-4 shadow-sm dark:shadow-xl"
-          >
-            <div className="space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-1">{job.title}</h3>
-                  <div className="text-xs text-indigo-600 dark:text-indigo-400 font-bold flex items-center gap-1 mt-0.5">
-                    <Building className="w-3.5 h-3.5" />
-                    <span>{job.company}</span>
-                  </div>
-                </div>
-
-                {job.compatibilityScore !== null && (
-                  <div className="text-right shrink-0">
-                    <span
-                      className={`text-xs font-bold px-2.5 py-1 rounded-lg border ${
-                        job.compatibilityScore >= 75
-                          ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-300 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-200'
-                          : job.compatibilityScore >= 50
-                          ? 'bg-amber-50 dark:bg-amber-950/70 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-200'
-                          : 'bg-rose-50 dark:bg-rose-950/70 border-rose-300 dark:border-rose-500/50 text-rose-800 dark:text-rose-200'
-                      }`}
-                    >
-                      {job.compatibilityScore}% Match
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-                  <span>{job.location}</span>
-                </span>
-                <span>•</span>
-                <span className="text-slate-800 dark:text-slate-200 font-semibold">{job.experienceLevel} Level</span>
-              </div>
-
-              <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed font-normal">{job.description}</p>
-
-              {/* Skills required */}
-              <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
-                <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider">Required Skills:</div>
-                <div className="flex flex-wrap gap-1">
-                  {job.skills.required.map((s: string) => (
-                    <SkillBadge key={s} name={s} status="neutral" size="sm" />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs">
-              <span className="text-xs font-bold text-slate-900 dark:text-emerald-300 font-mono">
-                {job.salaryRange || 'Competitive'}
-              </span>
-              <span className="text-[11px] text-indigo-600 dark:text-indigo-300 font-bold bg-indigo-50 dark:bg-indigo-950/80 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-500/30">
-                Live Opportunity
-              </span>
+      {loading ? (
+        <div className="p-10 rounded-2xl glass-panel border border-slate-200 dark:border-slate-800 flex items-center justify-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+          <RefreshCw className="w-4 h-4 animate-spin text-indigo-500" />
+          <span>Loading job postings from PostgreSQL...</span>
+        </div>
+      ) : jobsError ? (
+        <div className="p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3 text-rose-700 dark:text-rose-300">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="text-sm font-bold">Failed to Load Job Listings</div>
+              <p className="text-xs">{jobsError}</p>
             </div>
           </div>
-        ))}
-      </div>
+          <button
+            onClick={loadJobs}
+            className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      ) : filteredJobs.length === 0 ? (
+        <div className="p-10 rounded-2xl glass-panel border border-slate-200 dark:border-slate-800 text-center space-y-3">
+          <Briefcase className="w-8 h-8 text-slate-400 mx-auto" />
+          <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
+            {jobs.length === 0 ? 'No job postings found' : 'No job postings match your current filters'}
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {jobs.length === 0
+              ? 'No job records were returned by the backend catalog.'
+              : 'Try clearing your search query or resetting the domain and experience filters.'}
+          </p>
+          {jobs.length > 0 && (
+            <button
+              onClick={() => {
+                setSearchTerm('');
+                setSelectedDomain('all');
+                setSelectedExp('all');
+              }}
+              className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"
+            >
+              Reset Filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+            Showing {filteredJobs.length} of {jobs.length} job postings
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredJobs.map((job) => (
+              <div
+                key={job.id}
+                className="p-5 rounded-2xl glass-panel glass-panel-hover border border-slate-200 dark:border-slate-700/80 dark:bg-slate-900/80 flex flex-col justify-between space-y-4 shadow-sm dark:shadow-xl"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-1">{job.title}</h3>
+                      <div className="text-xs text-indigo-600 dark:text-indigo-400 font-bold flex items-center gap-1 mt-0.5">
+                        <Building className="w-3.5 h-3.5" />
+                        <span>{job.company}</span>
+                      </div>
+                    </div>
+
+                    {job.compatibilityScore !== null && job.compatibilityScore !== undefined && (
+                      <div className="text-right shrink-0">
+                        <span
+                          className={`text-xs font-bold px-2.5 py-1 rounded-lg border ${
+                            job.compatibilityScore >= 75
+                              ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-300 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-200'
+                              : job.compatibilityScore >= 50
+                              ? 'bg-amber-50 dark:bg-amber-950/70 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-200'
+                              : 'bg-rose-50 dark:bg-rose-950/70 border-rose-300 dark:border-rose-500/50 text-rose-800 dark:text-rose-200'
+                          }`}
+                        >
+                          {job.compatibilityScore}% Match
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                      <span>{job.location}</span>
+                    </span>
+                    <span>•</span>
+                    <span className="text-slate-800 dark:text-slate-200 font-semibold">{job.experienceLevel} Level</span>
+                  </div>
+
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed font-normal">{job.description}</p>
+
+                  {/* Skills required */}
+                  <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider">Required Skills:</div>
+                    <div className="flex flex-wrap gap-1">
+                      {(job.skills?.required || []).map((s: string) => (
+                        <SkillBadge key={s} name={s} status="neutral" size="sm" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs">
+                  <span className="text-xs font-bold text-slate-900 dark:text-emerald-300 font-mono">
+                    {job.salaryRange || 'Competitive'}
+                  </span>
+                  <span className="text-[11px] text-indigo-600 dark:text-indigo-300 font-bold bg-indigo-50 dark:bg-indigo-950/80 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-500/30">
+                    Live Opportunity
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* XAI Modal */}
       <XAIModal
