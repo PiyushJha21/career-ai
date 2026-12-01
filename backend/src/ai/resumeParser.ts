@@ -223,8 +223,24 @@ export function parseResumeText(rawText: string): ParsedResumeData {
       trimmed.toLowerCase().includes('institute')
     ) {
       let inst = trimmed;
-      let deg = trimmed.includes('B.') || trimmed.includes('Bachelor') ? 'Bachelor of Technology (B.Tech)' : 'Degree / Diploma';
-      const fld = 'Computer Science & Engineering';
+      let deg = trimmed.includes('B.') || trimmed.includes('Bachelor') ? 'Bachelor of Technology (B.Tech)' : (trimmed.includes('Master') || trimmed.includes('M.') ? 'Master of Technology / Science' : 'Degree / Diploma');
+      let fld: string | undefined;
+
+      if (/computer science/i.test(trimmed)) {
+        fld = 'Computer Science & Engineering';
+      } else if (/information technology/i.test(trimmed)) {
+        fld = 'Information Technology';
+      } else if (/data science/i.test(trimmed)) {
+        fld = 'Data Science';
+      } else if (/electrical/i.test(trimmed)) {
+        fld = 'Electrical Engineering';
+      } else if (/mechanical/i.test(trimmed)) {
+        fld = 'Mechanical Engineering';
+      } else if (/civil/i.test(trimmed)) {
+        fld = 'Civil Engineering';
+      } else if (/business|commerce|economics/i.test(trimmed)) {
+        fld = 'Business & Economics';
+      }
 
       if (trimmed.includes('|')) {
         const parts = trimmed.split('|').map((p) => p.trim());
@@ -236,6 +252,11 @@ export function parseResumeText(rawText: string): ParsedResumeData {
           /bachelor|b\.tech|b\.e|master|m\.tech|phd|diploma|degree/i.test(p)
         );
         if (degPart) deg = degPart;
+
+        const fldPart = parts.find((p) =>
+          /engineering|science|technology|management|arts|commerce|studies/i.test(p) && !/university|college|institute|polytechnic|academy|school|bachelor|master|degree|diploma/i.test(p)
+        );
+        if (fldPart) fld = fldPart;
       }
 
       educationList.push({

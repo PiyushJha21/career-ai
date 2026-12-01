@@ -13,7 +13,7 @@ services:
     plan: free
     region: oregon
     rootDir: backend
-    buildCommand: npm install --include=dev && npm run build
+    buildCommand: npm install --include=dev && npx prisma generate && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
@@ -30,7 +30,9 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        value: "*"
+        sync: false # Set to your live frontend URL in Render Dashboard (e.g. https://<frontend-service>.onrender.com)
+      - key: GITHUB_TOKEN
+        sync: false # Optional: set in Render Dashboard to raise GitHub API limit from 60 to 5,000 req/hr
 
   - type: web
     name: career-ai-frontend
@@ -44,4 +46,4 @@ services:
       - key: NODE_ENV
         value: production
       - key: NEXT_PUBLIC_API_URL
-        value: https://career-ai-backend.onrender.com/api
+        value: https://career-ai-backend-fwvf.onrender.com/api

@@ -5,8 +5,11 @@
   "main": "dist/src/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "build": "tsc",
+    "build": "tsc && node -e \"const fs=require('fs'); fs.cpSync('src/dataset', 'dist/src/dataset', {recursive: true});\"",
     "start": "node dist/src/server.js",
+    "test:resume": "ts-node src/test/resumeExtraction.test.ts",
+    "test:dedup": "ts-node src/test/caseInsensitiveDeduplication.test.ts",
+    "test:cors": "ts-node src/test/cors.test.ts",
     "test:ai": "ts-node src/test/aiEvaluation.ts",
     "test:metrics": "ts-node src/test/evaluationLogic.test.ts",
     "test:regression": "ts-node src/test/hybridRegression.test.ts",
@@ -21,7 +24,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev --name init",
     "prisma:seed": "ts-node prisma/seed.ts",
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "ts-node prisma/seed.ts",
+    "migrate:render": "ts-node src/db/migrateToRender.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.19.0",

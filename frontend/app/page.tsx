@@ -314,7 +314,7 @@ export default function LandingPage() {
             <span className="text-foreground font-semibold">Career.AI</span>
             <span>— AI Career Intelligence Engine</span>
           </div>
-          <div>Built with Next.js, Express, SQLite & Pure Node.js AI Engine</div>
+          <div>Built with Next.js, Express, PostgreSQL & Pure Node.js AI Engine</div>
         </div>
       </footer>
     </div>

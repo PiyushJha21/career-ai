@@ -129,7 +129,7 @@ Backend Engineering Intern | TechSphere Labs (May 2025 - Aug 2025)
 - Optimized PostgreSQL relational queries, indexing, and JWT authentication flows.
 
 PROJECTS:
-1. AI Career Intelligence Engine (Node.js, Express, TypeScript, Next.js, SQLite, REST API)
+1. AI Career Intelligence Engine (Node.js, Express, TypeScript, Next.js, PostgreSQL, REST API)
 - Developed an AI career assistant analyzing resumes, skill knowledge graphs, and What-If career trajectories.
 2. Distributed E-Commerce Microservices (JavaScript, Node.js, Express, SQL)
 - Built backend APIs for high-throughput order processing and inventory persistence.
@@ -301,7 +301,7 @@ PROJECTS:
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white">Extracted Profile Representation</h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {parsedData.structured?.skills?.length || 0} skills identified and stored in SQLite
+                      {parsedData.structured?.skills?.length || 0} skills identified and persisted to PostgreSQL
                     </p>
                   </div>
                 </div>

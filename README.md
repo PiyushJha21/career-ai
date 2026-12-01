@@ -56,7 +56,7 @@ This project was built to address a few common issues students face during job p
         +-------------+-------------+
         |             |             |
         v             v             v
-     Resume       GitHub API     SQLite
+     Resume       GitHub API    PostgreSQL
     Processing      Analysis     Database
         |             |
         v             v
@@ -101,7 +101,7 @@ This project was built to address a few common issues students face during job p
 - **Runtime**: Node.js
 - **Framework**: Express.js
 - **Language**: TypeScript
-- **Database**: SQLite (via `better-sqlite3` and `@prisma/client`)
+- **Database**: PostgreSQL (via `pg` connection pool and `@prisma/client` schema/seed tooling)
 - **Authentication**: JSON Web Tokens (JWT) and `bcryptjs`
 - **File Parsing**: `pdf-parse`, `mammoth`, `multer`
 
@@ -149,7 +149,7 @@ Explainable Recommendations (score breakdown and missing prerequisite advice)
 - **Context Disambiguation**: Applies rule-based checks to avoid misidentifying common conversational words (e.g., "to react quickly" vs "React.js", or "go to" vs "Golang").
 - **Fuzzy Matching**: Uses Jaro-Winkler string distance ($> 0.82$) to detect close variations or typos without creating false matches.
 - **TF-IDF & Cosine Similarity**: Converts resume and job texts into term-frequency vectors and computes cosine similarity. *This measures lexical word overlap, not deep semantic understanding.*
-- **Knowledge Graph & Prerequisite Ordering**: Dependencies between skills are stored as directed edges in SQLite. Missing skills are sorted using a topological sort so foundational topics come first.
+- **Knowledge Graph & Prerequisite Ordering**: Dependencies between skills are stored as directed edges in PostgreSQL. Missing skills are sorted using a topological sort so foundational topics come first.
 
 ---
 
@@ -184,7 +184,7 @@ GitHub REST API (/users/{username} and /users/{username}/repos)
         ↓
 Backend analyzes public repositories, primary languages, and topic tags
         ↓
-Evidence stored in SQLite (github_profiles & github_evidences tables)
+Evidence stored in PostgreSQL (github_profiles & github_evidences tables)
         ↓
 User profile receives supporting skill evidence badges
 ```
@@ -195,7 +195,7 @@ User profile receives supporting skill evidence badges
 
 ## Database
 
-The project uses a local SQLite database (`dev.db`) initialized with foreign keys and indexes.
+The project uses **PostgreSQL** (`career_ai`) as its primary relational database across local development and production, initialized with foreign keys, unique constraints, and indexes.
 
 ### Core Tables
 
@@ -232,7 +232,7 @@ The project uses a local SQLite database (`dev.db`) initialized with foreign key
 │   │   ├── controllers/         # API request handlers
 │   │   ├── routes/              # Express route declarations
 │   │   ├── middleware/          # JWT authentication middleware
-│   │   ├── db/                  # SQLite setup and seed data
+│   │   ├── db/                  # PostgreSQL setup, migrations, and seed data
 │   │   ├── test/                # Automated verification test suite
 │   │   └── server.ts            # Express server entry point
 │   ├── prisma/                  # Prisma schema and seed script
@@ -305,7 +305,7 @@ Set the values in `backend/.env`:
 ```env
 PORT=5001
 NODE_ENV=development
-DATABASE_URL="file:./dev.db"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5433/career_ai"
 JWT_SECRET="your-development-jwt-secret"
 CORS_ORIGIN="http://localhost:3000"
 ```
@@ -370,8 +370,8 @@ cd ../frontend && npm run build
 
 - **Dictionary-Based Extraction**: Skill extraction depends on a predefined ontology and phrase rules. Phrasings that are not in the alias dictionary or that use unusual wording may not be recognized.
 - **Lexical vs. Semantic Matching**: TF-IDF measures term frequency overlap rather than deep contextual semantics. It does not understand synonyms unless they are explicitly mapped in the ontology.
-- **GitHub API Rate Limits**: Unauthenticated calls to the public GitHub API are limited to 60 requests per hour per IP.
-- **SQLite Concurrency**: SQLite is well-suited for single-instance or local use, but it is not intended for high-concurrency production deployments.
+- **GitHub API Rate Limits**: Unauthenticated calls to the public GitHub API are limited to 60 requests per hour per IP (configure `GITHUB_TOKEN` for up to 5,000 requests/hour).
+- **Render Free Tier Limits**: Free Render PostgreSQL databases expire after 30 days without backups, and free web services have 512 MB RAM and spin down on inactivity; use paid plans for persistent production workloads.
 
 ---
 

@@ -118,7 +118,7 @@ export async function runGitHubRateLimitTestSuite() {
     console.log('\n--- 4. Cached Fallback in SQLite When Rate-Limited ---');
 
     // First seed SQLite cache with valid evidence for this user
-    persistGitHubAnalysis(
+    await persistGitHubAnalysis(
       testUserId,
       {
         username: 'octocat',
@@ -135,7 +135,7 @@ export async function runGitHubRateLimitTestSuite() {
       ]
     );
 
-    const verifiedInDb = getCachedProfile(testUserId, 'octocat');
+    const verifiedInDb = await getCachedProfile(testUserId, 'octocat');
     assert(!!verifiedInDb, 'Cached profile found in SQLite');
     assert(verifiedInDb?.evidences.length === 2, '2 evidences cached in SQLite');
 

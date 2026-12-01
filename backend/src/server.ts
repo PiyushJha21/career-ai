@@ -1,7 +1,8 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { initDatabase } from './db/database';
+import { initDatabase, pool } from './db/database';
+import { createCorsOptions } from './middleware/corsConfig';
 import { loadOntologyAsync } from './ai/normalizer';
 import authRoutes from './routes/authRoutes';
 import resumeRoutes from './routes/resumeRoutes';
@@ -20,21 +21,7 @@ const app = express();
 const PORT = process.env.PORT || 5001;
 
 // Middleware
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
-  : ['*'];
-
-app.use(cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, curl, server-to-server) or matching allowed origins
-    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(null, false); // Reject origins not in the allowlist
-    }
-  },
-  credentials: true,
-}));
+app.use(cors(createCorsOptions(process.env.CORS_ORIGIN, process.env.NODE_ENV)));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -55,7 +42,6 @@ app.get('/api/health', healthHandler);
 // Database health check
 app.get('/api/health/db', async (req: Request, res: Response) => {
   try {
-    const { pool } = await import('./db/database.js');
     const client = await pool.connect();
     const result = await client.query('SELECT current_database(), version()');
     client.release();

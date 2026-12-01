@@ -192,8 +192,8 @@ async function runApiVerification() {
     // Test Scenario 4: TF-IDF Fallback Verification
     // ----------------------------------------------------------------------------------
     console.log('\n7️⃣ Test Scenario 4: Testing TF-IDF Fallback When Neural Model Is Unavailable...');
-    const { computeSemanticOrTfIdfSimilarity } = await import('../ai/embeddingService');
-    const { matchSkillProfile } = await import('../ai/vectorMatcher');
+    const { computeSemanticOrTfIdfSimilarity } = require('../ai/embeddingService');
+    const { matchSkillProfile } = require('../ai/vectorMatcher');
 
     // When neural model fails / returns null (simulated with empty string or direct fallback)
     const fallbackRes = await computeSemanticOrTfIdfSimilarity('', 'Backend Node.js Engineer');

@@ -68,7 +68,7 @@ export async function getCachedProfile(userId: string, username?: string): Promi
     totalRepos: profile.total_repos || 0,
     totalStars: profile.total_stars || 0,
     topLanguages,
-    dataSource: profile.data_source || 'Cached Profile (SQLite)',
+    dataSource: profile.data_source || 'Cached Profile (PostgreSQL)',
     analyzedAt: profile.analyzed_at,
     isLive: false,
     isCached: true,
@@ -123,24 +123,7 @@ async function executeAnalyzeGitHubProfile(
   cleanUsername: string,
   options?: { forceRefresh?: boolean }
 ): Promise<GitHubAnalysisResult> {
-  // 1. Freshness check: if recently analyzed (< 5 minutes ago) and not forced, return cached data
-  if (!options?.forceRefresh) {
-    const cached = await getCachedProfile(userId, cleanUsername);
-    if (cached && cached.analyzedAt) {
-      const ageMs = Date.now() - new Date(cached.analyzedAt).getTime();
-      if (ageMs < 5 * 60 * 1000) {
-        return {
-          ...cached,
-          isLive: false,
-          isCached: true,
-          notice: 'Displaying recent analysis (scanned less than 5 minutes ago).',
-          rateLimit: getRateLimitStatus(),
-        };
-      }
-    }
-  }
-
-  // 2. Cooldown check: if currently rate-limited, avoid hitting GitHub and reuse cache
+  // 1. Cooldown check: if currently rate-limited, avoid hitting GitHub and reuse cache
   if (isCurrentlyRateLimited()) {
     const rateLimit = getRateLimitStatus();
     const { message } = formatRateLimitResetMessage(rateLimit.resetTimeMs);
@@ -160,6 +143,24 @@ async function executeAnalyzeGitHubProfile(
       rateLimit.resetTimeMs,
       Math.max(1, Math.ceil(Math.max(0, rateLimit.resetTimeMs - Date.now()) / 60000))
     );
+  }
+
+  // 2. Freshness check: if recently analyzed (< 5 minutes ago) and not forced, return cached data
+  if (!options?.forceRefresh) {
+    const cached = await getCachedProfile(userId, cleanUsername);
+    if (cached && cached.analyzedAt) {
+      const ageMs = Date.now() - new Date(cached.analyzedAt).getTime();
+      if (ageMs < 5 * 60 * 1000) {
+        return {
+          ...cached,
+          isLive: false,
+          isCached: true,
+          isRateLimited: false,
+          notice: 'Displaying recent analysis (scanned less than 5 minutes ago).',
+          rateLimit: getRateLimitStatus(),
+        };
+      }
+    }
   }
 
   let totalRepos = 0;

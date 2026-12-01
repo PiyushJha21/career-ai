@@ -226,7 +226,7 @@ function GitHubEvidenceContent() {
             ) : profileData.profile.isCached || profileData.profile.isRateLimited || (!profileData.profile.isLive && profileData.profile.dataSource && !profileData.profile.dataSource.includes('Live')) ? (
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs font-bold">
                 <RefreshCw className="w-4 h-4 text-amber-500" />
-                <span>Cached Profile ({profileData.profile.analyzed_at ? new Date(profileData.profile.analyzed_at).toLocaleDateString() : 'SQLite'})</span>
+                <span>Cached Profile ({profileData.profile.analyzed_at ? new Date(profileData.profile.analyzed_at).toLocaleDateString() : 'PostgreSQL'})</span>
               </div>
             ) : (
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold">

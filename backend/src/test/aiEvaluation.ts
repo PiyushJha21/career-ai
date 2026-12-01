@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { extractSkillsFromText } from '../ai/skillExtractor';
 import { parseResumeText } from '../ai/resumeParser';
-import { matchSkillProfile, computeTfIdfSimilarity, cosineSimilarity } from '../ai/vectorMatcher';
+import { matchSkillProfile, matchSkillProfileAsync, computeTfIdfSimilarity, cosineSimilarity } from '../ai/vectorMatcher';
 import { getSkillPrerequisites, sortSkillsByPrerequisites } from '../ai/knowledgeGraph';
 import { analyzeGitHubProfile } from '../ai/githubAnalyzer';
+import { generateDenseEmbedding, computeSemanticOrTfIdfSimilarity } from '../ai/embeddingService';
 import { initDatabase, db } from '../db/database';
 
 // Initialize SQLite database connection
@@ -292,22 +293,23 @@ async function runVerificationSuite() {
   // ----------------------------------------------------------------------
   console.log('\n📊 [4/5] Running Knowledge Graph Prerequisite Tests...');
 
-  runTest('Knowledge Graph: Foundational skill returns empty prerequisites array safely', () => {
-    const prereqs = getSkillPrerequisites('JavaScript');
+  runTest('Knowledge Graph: Foundational skill returns empty prerequisites array safely', async () => {
+    const prereqs = await getSkillPrerequisites('JavaScript');
     assert.ok(Array.isArray(prereqs));
   });
 
-  runTest('Knowledge Graph: Unknown skill query returns empty array without throwing', () => {
-    const prereqs = getSkillPrerequisites('NonExistentSkill_9999');
+  runTest('Knowledge Graph: Unknown skill query returns empty array without throwing', async () => {
+    const prereqs = await getSkillPrerequisites('NonExistentSkill_9999');
     assert.deepStrictEqual(prereqs, []);
   });
 
-  runTest('Knowledge Graph: Topological sorting orders prerequisites before dependents', () => {
+  runTest('Knowledge Graph: Topological sorting orders prerequisites before dependents', async () => {
     // If Next.js requires React, React must come before Next.js in sorted output
-    const sorted = sortSkillsByPrerequisites(['Next.js', 'React']);
+    const sorted = await sortSkillsByPrerequisites(['Next.js', 'React']);
     assert.ok(sorted.includes('Next.js'));
     assert.ok(sorted.includes('React'));
-    if (getSkillPrerequisites('Next.js').includes('React')) {
+    const nextPrereqs = await getSkillPrerequisites('Next.js');
+    if (nextPrereqs.includes('React')) {
       const idxReact = sorted.indexOf('React');
       const idxNext = sorted.indexOf('Next.js');
       assert.ok(idxReact < idxNext, 'Prerequisite React must precede dependent Next.js');
@@ -336,7 +338,7 @@ async function runVerificationSuite() {
     assert.strictEqual(errorThrown, true, 'analyzeGitHubProfile must throw on non-existent user instead of fabricating repos');
 
     // Verify that NO fake profile or evidences were written to SQLite
-    const profile = db.prepare('SELECT id FROM github_profiles WHERE user_id = ?').get(dummyUserId);
+    const profile = await db.prepare('SELECT id FROM github_profiles WHERE user_id = ?').get(dummyUserId);
     assert.strictEqual(profile, undefined, 'Must not persist fake profile record on failed request');
   });
 
@@ -346,7 +348,6 @@ async function runVerificationSuite() {
   console.log('\n📊 [6/6] Running all-MiniLM-L6-v2 Neural Embedding & Semantic Proximity Tests...');
 
   await runAsyncTest('Neural Embeddings: Generates 384-dimensional normalized vector', async () => {
-    const { generateDenseEmbedding } = await import('../ai/embeddingService');
     const vec = await generateDenseEmbedding('Backend engineer building RESTful microservices in Node.js');
     assert.ok(vec !== null, 'Embedding must not be null');
     assert.strictEqual(vec!.length, 384, 'MiniLM embedding dimension must be exactly 384');
@@ -357,14 +358,11 @@ async function runVerificationSuite() {
   });
 
   await runAsyncTest('Neural Embeddings: Empty or whitespace input returns null safely without throwing', async () => {
-    const { generateDenseEmbedding } = await import('../ai/embeddingService');
     const vec = await generateDenseEmbedding('   \n\t  ');
     assert.strictEqual(vec, null);
   });
 
   await runAsyncTest('Semantic Proximity: Paraphrased concepts yield high cosine similarity where TF-IDF fails', async () => {
-    const { computeSemanticOrTfIdfSimilarity } = await import('../ai/embeddingService');
-    
     // Exact paraphrase with zero shared vocabulary
     const textA = 'Architected scalable server-side microservices with automated failover and caching';
     const textB = 'Built distributed backend web services with high availability and fast memory retrieval';
@@ -382,7 +380,6 @@ async function runVerificationSuite() {
   });
 
   await runAsyncTest('Domain Separation: Disjoint domains (software vs agriculture) yield low cosine similarity', async () => {
-    const { computeSemanticOrTfIdfSimilarity } = await import('../ai/embeddingService');
     const software = 'Full stack web application engineer developing React components and Node.js microservices';
     const agriculture = 'Agricultural crop rotation techniques for organic corn farming and bovine livestock management';
 
@@ -392,7 +389,6 @@ async function runVerificationSuite() {
   });
 
   await runAsyncTest('Hybrid Matching: matchSkillProfileAsync combines structured skills with neural embeddings', async () => {
-    const { matchSkillProfileAsync } = await import('../ai/vectorMatcher');
     const userSkills = [
       { name: 'Node.js', category: 'Backend', proficiency: 4, confidence: 0.9 },
       { name: 'TypeScript', category: 'Programming Language', proficiency: 4, confidence: 0.85 },
