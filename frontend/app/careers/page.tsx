@@ -15,6 +15,9 @@ import {
   Cpu,
   Layers,
   ArrowRight,
+  AlertCircle,
+  RefreshCw,
+  Upload,
 } from 'lucide-react';
 import { careerApi, ApiError } from '@/lib/api';
 import { useAuth } from '@/components/AuthProvider';
@@ -39,6 +42,7 @@ function CareersContent() {
   const { isAuthenticated } = useAuth();
   const [recommendations, setRecommendations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [xaiModal, setXaiModal] = useState<{
     isOpen: boolean;
     title: string;
@@ -51,37 +55,30 @@ function CareersContent() {
     explanation: null,
   });
 
-  useEffect(() => {
-    let isMounted = true;
-    async function loadCareers() {
-      if (!isAuthenticated) {
-        setLoading(false);
-        return;
-      }
-      try {
-        setLoading(true);
-        const res = await careerApi.getRecommendations();
-        if (isMounted) {
-          setRecommendations(res.recommendations || []);
-        }
-      } catch (err: any) {
-        if (isMounted) {
-          if (err instanceof ApiError && err.status === 401) {
-            // Handled by auth expired event
-          } else {
-            console.error('Failed to load career recommendations:', err);
-          }
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
+  const loadCareers = async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
     }
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await careerApi.getRecommendations();
+      setRecommendations(Array.isArray(res?.recommendations) ? res.recommendations : []);
+    } catch (err: any) {
+      if (err instanceof ApiError && err.status === 401) {
+        // Handled by auth expired event
+      } else {
+        console.error('Failed to load career recommendations:', err);
+        setError(err?.message || 'Unable to load career recommendations from the server.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     loadCareers();
-    return () => {
-      isMounted = false;
-    };
   }, [isAuthenticated]);
 
   return (
@@ -111,11 +108,73 @@ function CareersContent() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="p-12 rounded-2xl glass-panel border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-3 min-h-[40vh]">
           <div className="w-9 h-9 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+            Evaluating career trajectories against your verified skills...
+          </p>
+        </div>
+      ) : error ? (
+        <div className="p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3 text-rose-700 dark:text-rose-300">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="text-sm font-bold">Failed to Load Career Recommendations</div>
+              <p className="text-xs">{error}</p>
+            </div>
+          </div>
+          <button
+            onClick={loadCareers}
+            className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      ) : recommendations.length === 0 ? (
+        <div className="p-10 rounded-2xl glass-panel border border-slate-200 dark:border-slate-800 text-center space-y-4">
+          <TrendingUp className="w-9 h-9 text-indigo-500 dark:text-indigo-400 mx-auto" />
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              No Career Recommendations Available Yet
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+              Upload your resume or add verified skills so the Career Intelligence engine can evaluate compatibility across career paths.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link
+              href="/resume"
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white text-xs font-bold flex items-center gap-1.5 shadow-md"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Upload Resume</span>
+            </Link>
+            <button
+              onClick={loadCareers}
+              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-200 dark:border-slate-700"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="space-y-6">
+          {recommendations.every((r) => (r.matchedSkills?.length || 0) === 0) && (
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-200">
+              <span>
+                You don&apos;t have any verified skills yet. Upload a resume or analyze your GitHub profile to personalize your match scores.
+              </span>
+              <Link
+                href="/resume"
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold shrink-0 self-start sm:self-auto"
+              >
+                Upload Resume
+              </Link>
+            </div>
+          )}
+
           {recommendations.map((rec, index) => (
             <div
               key={rec.careerId}
@@ -157,12 +216,18 @@ function CareersContent() {
                 <div className="space-y-2.5 p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-500/30">
                   <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 uppercase tracking-wider">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>Matched Competencies ({rec.matchedSkills.length})</span>
+                    <span>Matched Competencies ({(rec.matchedSkills || []).length})</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {rec.matchedSkills.map((m: string) => (
-                      <SkillBadge key={m} name={m} status="matched" size="sm" />
-                    ))}
+                    {(rec.matchedSkills || []).length > 0 ? (
+                      (rec.matchedSkills || []).map((m: string) => (
+                        <SkillBadge key={m} name={m} status="matched" size="sm" />
+                      ))
+                    ) : (
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        No matching verified skills yet
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -170,11 +235,11 @@ function CareersContent() {
                 <div className="space-y-2.5 p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-500/30">
                   <div className="text-xs font-bold text-rose-800 dark:text-rose-300 flex items-center gap-1.5 uppercase tracking-wider">
                     <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-                    <span>Competency Gaps to Target ({rec.missingSkills.length})</span>
+                    <span>Competency Gaps to Target ({(rec.missingSkills || []).length})</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {rec.missingSkills.length > 0 ? (
-                      rec.missingSkills.map((m: string) => (
+                    {(rec.missingSkills || []).length > 0 ? (
+                      (rec.missingSkills || []).map((m: string) => (
                         <SkillBadge key={m} name={m} status="missing" size="sm" />
                       ))
                     ) : (

@@ -16,21 +16,35 @@ interface SeedJobRecord {
   skillWeights?: Record<string, number>;
 }
 
+interface SeedCareerSkill {
+  name: string;
+  weight?: number;
+}
+
+interface SeedCareerRecord {
+  name: string;
+  description: string;
+  averageSalary?: string;
+  domain?: string;
+  requiredSkills?: SeedCareerSkill[];
+  preferredSkills?: SeedCareerSkill[];
+}
+
 /**
- * Resolves dataset/jobs.json across dev, compiled dist, and Render rootDir environments.
+ * Resolves a dataset JSON file across dev, compiled dist, and Render rootDir environments.
  */
-export function getJobsDatasetPath(): string | null {
+export function getDatasetFilePath(fileName: string): string | null {
   const possiblePaths = [
-    path.resolve(__dirname, '../dataset/jobs.json'),
-    path.resolve(__dirname, '../../dataset/jobs.json'),
-    path.resolve(__dirname, '../../../dataset/jobs.json'),
-    path.resolve(__dirname, '../../src/dataset/jobs.json'),
-    path.resolve(__dirname, '../../../src/dataset/jobs.json'),
-    path.resolve(__dirname, '../../../../dataset/jobs.json'),
-    path.resolve(process.cwd(), 'src/dataset/jobs.json'),
-    path.resolve(process.cwd(), 'backend/src/dataset/jobs.json'),
-    path.resolve(process.cwd(), 'dataset/jobs.json'),
-    path.resolve(process.cwd(), '../dataset/jobs.json'),
+    path.resolve(__dirname, `../dataset/${fileName}`),
+    path.resolve(__dirname, `../../dataset/${fileName}`),
+    path.resolve(__dirname, `../../../dataset/${fileName}`),
+    path.resolve(__dirname, `../../src/dataset/${fileName}`),
+    path.resolve(__dirname, `../../../src/dataset/${fileName}`),
+    path.resolve(__dirname, `../../../../dataset/${fileName}`),
+    path.resolve(process.cwd(), `src/dataset/${fileName}`),
+    path.resolve(process.cwd(), `backend/src/dataset/${fileName}`),
+    path.resolve(process.cwd(), `dataset/${fileName}`),
+    path.resolve(process.cwd(), `../dataset/${fileName}`),
   ];
 
   for (const p of possiblePaths) {
@@ -39,6 +53,14 @@ export function getJobsDatasetPath(): string | null {
     }
   }
   return null;
+}
+
+export function getJobsDatasetPath(): string | null {
+  return getDatasetFilePath('jobs.json');
+}
+
+export function getCareersDatasetPath(): string | null {
+  return getDatasetFilePath('careers.json');
 }
 
 /**
@@ -130,5 +152,142 @@ export async function ensureJobsCatalogSeeded(): Promise<{ seeded: number; exist
 
     console.log(`✅ Auto-seeded ${seeded} job postings into PostgreSQL jobs table.`);
     return { seeded, existing: existingCount };
+  });
+}
+
+/**
+ * Safely and idempotently seeds or repairs the PostgreSQL `careers` and `career_skills` catalog
+ * from dataset/careers.json.
+ * - Uses a PostgreSQL transaction and transaction-level advisory lock to prevent concurrent startup races.
+ * - Inserts any missing careers and restores any missing `career_skills` relationships even if the
+ *   `careers` table is only partially populated.
+ * - Ensures any referenced skill missing from `skills` is safely registered (`ON CONFLICT DO NOTHING`)
+ *   before linking `career_skills`.
+ * - Never deletes, resets, or overwrites existing careers, relationships, or user data.
+ */
+export async function ensureCareersCatalogSeeded(): Promise<{
+  seeded: number;
+  existing: number;
+  relationshipsAdded: number;
+}> {
+  const datasetPath = getCareersDatasetPath();
+  if (!datasetPath) {
+    console.warn('⚠️ Could not locate dataset/careers.json to seed PostgreSQL careers table.');
+    return { seeded: 0, existing: 0, relationshipsAdded: 0 };
+  }
+
+  return db.transaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(782348236)');
+
+    const countRes = await client.query('SELECT COUNT(*) AS count FROM careers');
+    const existingCount = parseInt(countRes.rows[0]?.count || '0', 10);
+
+    const raw = fs.readFileSync(datasetPath, 'utf-8');
+    const careersData: SeedCareerRecord[] = JSON.parse(raw);
+
+    const skillsRes = await client.query('SELECT id, name FROM skills');
+    const skillMap = new Map<string, string>();
+    for (const row of skillsRes.rows) {
+      skillMap.set(String(row.name).toLowerCase().trim(), row.id);
+    }
+
+    const resolveOrCreateSkillId = async (rawSkillName: string): Promise<string | null> => {
+      const normalizedKey = rawSkillName.toLowerCase().trim();
+      if (!normalizedKey) return null;
+
+      const cached = skillMap.get(normalizedKey);
+      if (cached) return cached;
+
+      await client.query(
+        `INSERT INTO skills (id, name, category, aliases, difficulty)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT ((LOWER(name))) DO NOTHING`,
+        [
+          crypto.randomUUID(),
+          rawSkillName.trim(),
+          'General',
+          JSON.stringify([rawSkillName.trim()]),
+          'Intermediate',
+        ]
+      );
+
+      const recheck = await client.query(
+        'SELECT id FROM skills WHERE LOWER(name) = LOWER($1) LIMIT 1',
+        [rawSkillName.trim()]
+      );
+      const resolvedId = recheck.rows[0]?.id || null;
+      if (resolvedId) {
+        skillMap.set(normalizedKey, resolvedId);
+      }
+      return resolvedId;
+    };
+
+    let seeded = 0;
+    let relationshipsAdded = 0;
+
+    for (const c of careersData) {
+      const existingCareer = await client.query(
+        'SELECT id FROM careers WHERE LOWER(name) = LOWER($1) LIMIT 1',
+        [c.name]
+      );
+
+      let careerId: string;
+      if (existingCareer.rows.length > 0) {
+        careerId = existingCareer.rows[0].id;
+      } else {
+        careerId = crypto.randomUUID();
+        await client.query(
+          `INSERT INTO careers (id, name, description, average_salary, domain)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (name) DO NOTHING`,
+          [
+            careerId,
+            c.name,
+            c.description || '',
+            c.averageSalary || null,
+            c.domain || 'Tech',
+          ]
+        );
+        const recheck = await client.query(
+          'SELECT id FROM careers WHERE LOWER(name) = LOWER($1) LIMIT 1',
+          [c.name]
+        );
+        careerId = recheck.rows[0]?.id || careerId;
+        seeded++;
+      }
+
+      for (const reqSkill of c.requiredSkills || []) {
+        const skillId = await resolveOrCreateSkillId(reqSkill.name);
+        if (skillId) {
+          const ins = await client.query(
+            `INSERT INTO career_skills (id, career_id, skill_id, required, importance_weight)
+             VALUES ($1, $2, $3, 1, $4)
+             ON CONFLICT (career_id, skill_id) DO NOTHING`,
+            [crypto.randomUUID(), careerId, skillId, reqSkill.weight ?? 0.9]
+          );
+          if (ins.rowCount && ins.rowCount > 0) relationshipsAdded++;
+        }
+      }
+
+      for (const prefSkill of c.preferredSkills || []) {
+        const skillId = await resolveOrCreateSkillId(prefSkill.name);
+        if (skillId) {
+          const ins = await client.query(
+            `INSERT INTO career_skills (id, career_id, skill_id, required, importance_weight)
+             VALUES ($1, $2, $3, 0, $4)
+             ON CONFLICT (career_id, skill_id) DO NOTHING`,
+            [crypto.randomUUID(), careerId, skillId, prefSkill.weight ?? 0.7]
+          );
+          if (ins.rowCount && ins.rowCount > 0) relationshipsAdded++;
+        }
+      }
+    }
+
+    if (seeded > 0 || relationshipsAdded > 0) {
+      console.log(
+        `✅ Career catalog sync: ${seeded} career(s) added, ${relationshipsAdded} career_skills relationship(s) restored.`
+      );
+    }
+    return { seeded, existing: existingCount, relationshipsAdded };
   });
 }
